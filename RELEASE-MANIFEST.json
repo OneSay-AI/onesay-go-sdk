@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "name": "onesay-go-sdk",
+  "version": "v0.1.0",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 117,
+      "sha256": "31ff3c430f7f69c44727fa1f5abed796bc89ae64331de72d35483c13bf28b365"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 2093,
+      "sha256": "45804615c3b6875f4a1893234d468ee0c3b2eaabcd75ae93d1196bc155eb7e86"
+    },
+    {
+      "path": "CHANGELOG.zh-CN.md",
+      "bytes": 1991,
+      "sha256": "89a86f5735d8b24553ff4486f3a56ec5976c21246147fa5b2b50b5e80c0c800e"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "bytes": 1100,
+      "sha256": "1189a87890bb3e28c30d1dbe578b1ced02a2ecd1a98360edfa7fca1496edd51e"
+    },
+    {
+      "path": "CONTRIBUTING.zh-CN.md",
+      "bytes": 1053,
+      "sha256": "ca136ee5ba9bd919bf719968a8441cbf41f9a97b1c53effd9246a8e0683bebf4"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 10265,
+      "sha256": "644a07ba6c1c60ae8b8cf21ca07e84c9cec40a0fab2597bb6fb2e8804f5c94c3"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 254,
+      "sha256": "8441e6729a7134808bb9ac237aee87c58187524f46743cbd25a8f85877181ea5"
+    },
+    {
+      "path": "README.md",
+      "bytes": 9033,
+      "sha256": "b7b996f678d6c80c9c9ff345ebe2d71a077c4f04e6648b9522c84fdba08a1bec"
+    },
+    {
+      "path": "README.zh-CN.md",
+      "bytes": 8817,
+      "sha256": "a1d16fa61889be642ae2004a8d22739acf1ac76d34a0efe14bcb76a21e910ad4"
+    },
+    {
+      "path": "SECURITY.md",
+      "bytes": 2066,
+      "sha256": "ebbba002e64b392dcdc1c36d955df59aa868b6e155f65903f11887a86e41728c"
+    },
+    {
+      "path": "SECURITY.zh-CN.md",
+      "bytes": 1852,
+      "sha256": "f1ecf0d1749a6504cd95550965a83633ea53956b6434714c2b0d62ed8bd3568e"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "bytes": 917,
+      "sha256": "6b263d412a919bfa101b422582d77f6f1f07f8514ffe80bbf1136a2dc46c36a0"
+    },
+    {
+      "path": "assets/banner-dark-1280.png",
+      "bytes": 401211,
+      "sha256": "f415d8d9594b1d6ea21c132d49f35bfa44b3ff97441c006c380fbcc9550f17c1"
+    },
+    {
+      "path": "assets/banner-dark-640.png",
+      "bytes": 214492,
+      "sha256": "973f3c01cadff9f32e548d7ff9f914059178dd7f29386348336c157d829216ee"
+    },
+    {
+      "path": "assets/banner-light-1280.png",
+      "bytes": 238034,
+      "sha256": "29f657c707523ef05e5c4871164beba34cbd4122c88cdb439273d4cdb4ef698e"
+    },
+    {
+      "path": "assets/banner-light-640.png",
+      "bytes": 128069,
+      "sha256": "7c1dcc8b215ac93a3cdbaeb5dfdbf7a072bee461e76d9aa6b226324849306cd4"
+    },
+    {
+      "path": "canonical.go",
+      "bytes": 12464,
+      "sha256": "0ca32cef87ccc44e971cb07ce094441670aac24caff4c1b63e384730a310a1c7"
+    },
+    {
+      "path": "client.go",
+      "bytes": 50067,
+      "sha256": "5fd3bb78c4697fe73045198565916debfe9915515716c09564a59c28add4e874"
+    },
+    {
+      "path": "conformance_test.go",
+      "bytes": 21193,
+      "sha256": "35970ff3402a7da70d8a5c9a5981249daddf64a264edf76baba9bdb2cccbf499"
+    },
+    {
+      "path": "control/generated_models.go",
+      "bytes": 22277,
+      "sha256": "4de0d8d12a6730a1823e9a86d762c0eadca130c2976dfa3529ede504c9a5cfa4"
+    },
+    {
+      "path": "control/generated_spec.go",
+      "bytes": 159857,
+      "sha256": "6008c0f9ab67f27bbd6b96ee968edf659d972244bf568007b5ff0f23526b1b66"
+    },
+    {
+      "path": "control_test.go",
+      "bytes": 29175,
+      "sha256": "b3ec5eef220bddce8f28276a6361261e623f5018dcc99fa210bd71165b56cdcc"
+    },
+    {
+      "path": "doc.go",
+      "bytes": 1313,
+      "sha256": "50fe68c86138ae4b0f90980193984a4b3c258200677d355e9d45b9ac4ed168fb"
+    },
+    {
+      "path": "docs/QUICKSTART.md",
+      "bytes": 5986,
+      "sha256": "38c493cf6b6b4133386f522560d6c8c7f55eae19642e337b55087d44217dd7d4"
+    },
+    {
+      "path": "docs/QUICKSTART.zh-CN.md",
+      "bytes": 5893,
+      "sha256": "33b02a39ed52362782170ef5214b8cefc5e6261e222be54f8a15bdc5f566f55d"
+    },
+    {
+      "path": "errors.go",
+      "bytes": 11137,
+      "sha256": "72b9650cb7bddc603ee0b7b4251e2860fd1d24b56958cce8138d348b281ba392"
+    },
+    {
+      "path": "examples/livekit-room/README.md",
+      "bytes": 1287,
+      "sha256": "74076cff368615a024b56e60e028facdaa70a3e237c80af42bb99de2e46e5a93"
+    },
+    {
+      "path": "examples/livekit-room/main.go",
+      "bytes": 2855,
+      "sha256": "102eceec774c78be0fe23c9b3c4cfeb694fb72b348e7b1f31004cea798d1263c"
+    },
+    {
+      "path": "examples/quickstart/README.md",
+      "bytes": 776,
+      "sha256": "bd964134d9414d037a45e4b6a04a8257a4ddb54c5bfccd0fd0539d392b5d62a9"
+    },
+    {
+      "path": "examples/quickstart/main.go",
+      "bytes": 2410,
+      "sha256": "d9ca707fda406a0f309f0b1ed92adc24ca4fecaaf20e9c3be2e4cf0f29257f1f"
+    },
+    {
+      "path": "go.mod",
+      "bytes": 51,
+      "sha256": "8178ee028e0bb1a8eefba1c17c22c8066083da29758fb8675c918b505f814408"
+    },
+    {
+      "path": "idempotency.go",
+      "bytes": 2937,
+      "sha256": "892719ce7f2e579e0269e6d5c8bbba1d37ed03f5c00f9249432b05ba4d2614aa"
+    },
+    {
+      "path": "pairing.go",
+      "bytes": 8609,
+      "sha256": "6c4d3fb26a6b98c7e9e0f2c3b3ae6f7516c83ae90fe223fd3c13199702e8826f"
+    },
+    {
+      "path": "rtc/consent.go",
+      "bytes": 12639,
+      "sha256": "0aef36e2857e50c0bcb3287da421934e023edce8c942b5bfb27eabf8c9857257"
+    },
+    {
+      "path": "rtc/diagnosis.go",
+      "bytes": 2341,
+      "sha256": "4168f6cc2aa0ff566104e08e2c71a340830fdf772cc41331dba444d5f4b9eb3c"
+    },
+    {
+      "path": "rtc/e2ee.go",
+      "bytes": 19100,
+      "sha256": "79c1d8425e98d4f703e6fe23f451df6c2fa5151c2d74d658a22c20e0c654ed3a"
+    },
+    {
+      "path": "rtc/livekit_bridge.go",
+      "bytes": 1477,
+      "sha256": "6129e63b02d49d5c60e69ed1c2ddb365667cb114231efefa0aa124190526bf49"
+    },
+    {
+      "path": "rtc/livekit_sdk_bridge.go",
+      "bytes": 2097,
+      "sha256": "c266253f9b8419efb17537a62c592250805814573a86f911398c8837d2bebb06"
+    },
+    {
+      "path": "rtc/rtc_test.go",
+      "bytes": 31184,
+      "sha256": "b00e6e772225cb5f5460fc7ce4b36799bb64ce8abf331cfcd4cb1ecb55873d34"
+    },
+    {
+      "path": "rtc/token_source.go",
+      "bytes": 38420,
+      "sha256": "545f044533c2799b3bc5a50dcc12cb419b35416a92813f7812dcb7f15e1898bb"
+    },
+    {
+      "path": "transport.go",
+      "bytes": 2437,
+      "sha256": "b31d19a0f810bbdd574217605f2bd32d9bf4820ff5d21e942b8c1b243a3f6882"
+    },
+    {
+      "path": "webhooks.go",
+      "bytes": 9796,
+      "sha256": "bb84760b210f5c3fcdef1e4ca8a4afd37337a7989fd4dd2875e0e19e7949f4b5"
+    }
+  ]
+}
