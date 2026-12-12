@@ -18,8 +18,9 @@ const (
 	MaxRoomPreparationAttempts = 20
 	// MaxRoomPreparationRetryDelayMs clamps server-supplied HTTP 202 retry_after_ms delays.
 	MaxRoomPreparationRetryDelayMs = 5000
-	// DefaultDeviceAgentProfile is the default agent profile for Mode C device-initiated calls.
-	DefaultDeviceAgentProfile = "voice.realtime.v1"
+	// DefaultDeviceAgentProfile is the default agent profile for Mode C device-initiated calls: "call", the Environment's
+	// realtime Agent, the one profile OneSay offers. The service refuses any other profile with resource_not_found.
+	DefaultDeviceAgentProfile = "call"
 
 	guestSecretLength = 43
 	maxServerURLLen   = 2048

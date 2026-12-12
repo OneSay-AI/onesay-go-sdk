@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md)
 
+## 0.2.0（预览版）
+
+### 变更
+
+- **设备模式默认使用Agent预设`call`**。`rtc.DefaultDeviceAgentProfile`现为`call`，即所在环境的实时AI Agent，也是OneSay提供的唯一Agent预设。之前的默认值`voice.realtime.v1`不是Agent预设，所以这类通话不会有Agent加入。对于其他预设，服务会在创建任何内容之前拒绝，返回404 `resource_not_found`（`details.resource`为`agent_profile`）。
+- **生成的OpenAPI契约与模型更新至接口协议5–8**。重新生成`control/generated_spec.go`与`control/generated_models.go`，包含已提供服务的接口协议`[]int{5, 6, 7, 8}`、`getRTCMediaKeys`协议声明支持、已发布的Agent预设错误码与授权，以及基于代次的`RTCMediaKeysResource`（`KeyModel`、`CurrentKey`及指针型可选字段`ExpiresAt`、`PublicationID`）DTO更新。
+
 ## 0.1.0（预览版）
 
 OneSay Go SDK（`github.com/OneSay-AI/onesay-go-sdk`）首个预览版本。0.x期间API可能变化。

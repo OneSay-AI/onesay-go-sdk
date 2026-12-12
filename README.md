@@ -38,7 +38,7 @@ Add OneSay realtime voice, AI Agent calls, Control API management, RFC 8628 hard
 ## Installation
 
 ```bash
-go get github.com/OneSay-AI/onesay-go-sdk@v0.1.0
+go get github.com/OneSay-AI/onesay-go-sdk@v0.2.0
 ```
 
 When connecting directly to LiveKit WebRTC rooms, also add the unmodified upstream LiveKit Go SDK to your application module:

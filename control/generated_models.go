@@ -1,4 +1,4 @@
-// Code generated from OneSay canonical specs (SHA-256: b490e97693f43980d10ce8b0c3d2f4725f34b5d8b5a480b7131ee0d18791e64f). DO NOT EDIT.
+// Code generated from OneSay canonical specs (SHA-256: 57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa). DO NOT EDIT.
 
 package control
 
@@ -223,17 +223,26 @@ type RTCMediaKeyEntry struct {
 	Key      string `json:"key"`
 }
 
+// RTCMediaKeyGeneration mirrors OpenAPI schema RTCMediaKeyGeneration.
+type RTCMediaKeyGeneration struct {
+	KeyGeneration int64  `json:"key_generation"`
+	KeyIndex      int    `json:"key_index"`
+	Key           string `json:"key"`
+}
+
 // RTCMediaKeySender mirrors OpenAPI schema RTCMediaKeySender.
 type RTCMediaKeySender struct {
-	PublisherIdentity string             `json:"publisher_identity"`
-	Keys              []RTCMediaKeyEntry `json:"keys"`
+	PublisherIdentity string                 `json:"publisher_identity"`
+	Keys              []RTCMediaKeyEntry     `json:"keys,omitempty"`
+	CurrentKey        *RTCMediaKeyGeneration `json:"current_key,omitempty"`
 }
 
 // RTCMediaKeyReceiver mirrors OpenAPI schema RTCMediaKeyReceiver.
 type RTCMediaKeyReceiver struct {
-	PublicationID     string             `json:"publication_id"`
-	PublisherIdentity string             `json:"publisher_identity"`
-	Keys              []RTCMediaKeyEntry `json:"keys"`
+	PublicationID     *string                `json:"publication_id,omitempty"`
+	PublisherIdentity string                 `json:"publisher_identity"`
+	Keys              []RTCMediaKeyEntry     `json:"keys,omitempty"`
+	CurrentKey        *RTCMediaKeyGeneration `json:"current_key,omitempty"`
 }
 
 // RTCMediaKeysResource mirrors OpenAPI schema RTCMediaKeysResource.
@@ -241,9 +250,10 @@ type RTCMediaKeysResource struct {
 	ConnectionID         string                `json:"connection_id"`
 	ConnectionGeneration int64                 `json:"connection_generation"`
 	MediaEncryption      string                `json:"media_encryption"`
+	KeyModel             *string               `json:"key_model,omitempty"`
 	RootVersion          string                `json:"root_version"`
 	IssuedAt             string                `json:"issued_at"`
-	ExpiresAt            string                `json:"expires_at"`
+	ExpiresAt            *string               `json:"expires_at,omitempty"`
 	Sender               *RTCMediaKeySender    `json:"sender,omitempty"`
 	Receivers            []RTCMediaKeyReceiver `json:"receivers"`
 }

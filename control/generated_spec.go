@@ -1,4 +1,4 @@
-// Code generated from OneSay canonical specs (SHA-256: b490e97693f43980d10ce8b0c3d2f4725f34b5d8b5a480b7131ee0d18791e64f). DO NOT EDIT.
+// Code generated from OneSay canonical specs (SHA-256: 57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa). DO NOT EDIT.
 
 package control
 
@@ -12,12 +12,12 @@ import (
 )
 
 const (
-	SpecSHA256               = "b490e97693f43980d10ce8b0c3d2f4725f34b5d8b5a480b7131ee0d18791e64f"
+	SpecSHA256               = "57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa"
 	DefaultProductionBaseURL = "https://api.onesay.com"
-	CurrentContractProtocol  = 6
+	CurrentContractProtocol  = 8
 	SDKContractProtocol      = 5
 	OperationCount           = 193
-	ErrorCodeCount           = 99
+	ErrorCodeCount           = 104
 	RegistryDigestHeader     = "OneSay-Registry-Digest"
 	IdempotencyKeyHeader     = "Idempotency-Key"
 	DelegationIDHeader       = "OneSay-Delegation-Id"
@@ -25,7 +25,7 @@ const (
 )
 
 var (
-	servedContractProtocols           = []int{5, 6}
+	servedContractProtocols           = []int{5, 6, 7, 8}
 	forbiddenClientCredentialPrefixes = []string{"osp_"}
 	legacyForbiddenDomain             = strings.Join([]string{"onesay", "io"}, ".")
 )
@@ -143,6 +143,8 @@ var contractProtocols = map[int]ContractProtocol{
 	4: {Version: 4, Digest: "7b6208391d017afd946df1f141590365c6c8f66d178eefdda04bf5f0ea257f72", Served: false},
 	5: {Version: 5, Digest: "b442540b23c2af9877d21bd0a993e9be041fc7970c6f92ea9703a0402a15fbd7", Served: true},
 	6: {Version: 6, Digest: "a4c96fea09f5a2f0b9dd7587208f2d85a7c51db65a6b53a283a3960d8460c24b", Served: true},
+	7: {Version: 7, Digest: "24a36dbdc049996010ac0bfe5a209967d9f23dc7f7915a7f979363eb9f1fedd5", Served: true},
+	8: {Version: 8, Digest: "4f49b0e27f0fd7c3e158ea8b64a6b3225de862aed4745483342ffbc789b60227", Served: true},
 }
 
 // CurrentProtocol returns the current canonical ContractProtocol metadata.
@@ -180,105 +182,110 @@ func LookupContractProtocolByDigest(digest string) (ContractProtocol, bool) {
 type ErrorCode string
 
 const (
-	ErrorCodeAgentBusy                       ErrorCode = "agent_busy"
-	ErrorCodeAgentControlTimeout             ErrorCode = "agent_control_timeout"
-	ErrorCodeAgentControlUnsupported         ErrorCode = "agent_control_unsupported"
-	ErrorCodeAgentExecutionNotActive         ErrorCode = "agent_execution_not_active"
-	ErrorCodeAgentOutputDisabled             ErrorCode = "agent_output_disabled"
-	ErrorCodeAgentVerbatimSpeechUnsupported  ErrorCode = "agent_verbatim_speech_unsupported"
-	ErrorCodeAppSessionClosed                ErrorCode = "app_session_closed"
-	ErrorCodeAppSessionExpired               ErrorCode = "app_session_expired"
-	ErrorCodeAppSessionRevoked               ErrorCode = "app_session_revoked"
-	ErrorCodeApplicationIncompatible         ErrorCode = "application_incompatible"
-	ErrorCodeApplicationRequirementsMissing  ErrorCode = "application_requirements_missing"
-	ErrorCodeArtifactNotFound                ErrorCode = "artifact_not_found"
-	ErrorCodeArtifactUnavailable             ErrorCode = "artifact_unavailable"
-	ErrorCodeAudioFormatUnsupported          ErrorCode = "audio_format_unsupported"
-	ErrorCodeAuthenticationRequired          ErrorCode = "authentication_required"
-	ErrorCodeAuthorityRevisionExhausted      ErrorCode = "authority_revision_exhausted"
-	ErrorCodeBillingProductUnavailable       ErrorCode = "billing_product_unavailable"
-	ErrorCodeBillingProviderUnavailable      ErrorCode = "billing_provider_unavailable"
-	ErrorCodeBillingRefundExceedsRemaining   ErrorCode = "billing_refund_exceeds_remaining"
-	ErrorCodeBoardNotEnabled                 ErrorCode = "board_not_enabled"
-	ErrorCodeBudgetExceeded                  ErrorCode = "budget_exceeded"
-	ErrorCodeCapabilityAuthorityUnavailable  ErrorCode = "capability_authority_unavailable"
-	ErrorCodeCapabilityEvidenceInvalid       ErrorCode = "capability_evidence_invalid"
-	ErrorCodeCapabilityNotEnabled            ErrorCode = "capability_not_enabled"
-	ErrorCodeCapabilityRegistryMismatch      ErrorCode = "capability_registry_mismatch"
-	ErrorCodeCapabilityRevisionConflict      ErrorCode = "capability_revision_conflict"
-	ErrorCodeCatalogDraftStale               ErrorCode = "catalog_draft_stale"
-	ErrorCodeClientAudioCaptureFailed        ErrorCode = "client_audio_capture_failed"
-	ErrorCodeClientBufferOverflow            ErrorCode = "client_buffer_overflow"
-	ErrorCodeClientDeviceNotFound            ErrorCode = "client_device_not_found"
-	ErrorCodeClientNetworkUnavailable        ErrorCode = "client_network_unavailable"
-	ErrorCodeClientNoMemory                  ErrorCode = "client_no_memory"
-	ErrorCodeClientPermissionDenied          ErrorCode = "client_permission_denied"
-	ErrorCodeConsentDenied                   ErrorCode = "consent_denied"
-	ErrorCodeConsentRequestMismatch          ErrorCode = "consent_request_mismatch"
-	ErrorCodeConsentRequired                 ErrorCode = "consent_required"
-	ErrorCodeContentBlocked                  ErrorCode = "content_blocked"
-	ErrorCodeCredentialExpired               ErrorCode = "credential_expired"
-	ErrorCodeCredentialRevoked               ErrorCode = "credential_revoked"
-	ErrorCodeDelegationExpired               ErrorCode = "delegation_expired"
-	ErrorCodeDelegationRequired              ErrorCode = "delegation_required"
-	ErrorCodeDelegationRevoked               ErrorCode = "delegation_revoked"
-	ErrorCodeDelegationScopeExceeded         ErrorCode = "delegation_scope_exceeded"
-	ErrorCodeDeviceAlreadyClaimed            ErrorCode = "device_already_claimed"
-	ErrorCodeDeviceCapabilityReportMissing   ErrorCode = "device_capability_report_missing"
-	ErrorCodeDeviceCapabilityReportStale     ErrorCode = "device_capability_report_stale"
-	ErrorCodeDeviceCapabilityUnavailable     ErrorCode = "device_capability_unavailable"
-	ErrorCodeDeviceConfigurationInvalid      ErrorCode = "device_configuration_invalid"
-	ErrorCodeDeviceConfigurationVersionStale ErrorCode = "device_configuration_version_stale"
-	ErrorCodeDeviceRevoked                   ErrorCode = "device_revoked"
-	ErrorCodeFrameInvalid                    ErrorCode = "frame_invalid"
-	ErrorCodeFrameTooLarge                   ErrorCode = "frame_too_large"
-	ErrorCodeGrantMissing                    ErrorCode = "grant_missing"
-	ErrorCodeHeartbeatTimeout                ErrorCode = "heartbeat_timeout"
-	ErrorCodeIdempotencyConflict             ErrorCode = "idempotency_conflict"
-	ErrorCodeMessageIDConflict               ErrorCode = "message_id_conflict"
-	ErrorCodeMessageInvalid                  ErrorCode = "message_invalid"
-	ErrorCodeNoSpeech                        ErrorCode = "no_speech"
-	ErrorCodeOauthClientNotAllowed           ErrorCode = "oauth_client_not_allowed"
-	ErrorCodeOauthResourceInvalid            ErrorCode = "oauth_resource_invalid"
-	ErrorCodeOrderQuoteStale                 ErrorCode = "order_quote_stale"
-	ErrorCodeOrderRevisionStale              ErrorCode = "order_revision_stale"
-	ErrorCodePairingCodeInvalid              ErrorCode = "pairing_code_invalid"
-	ErrorCodePairingSessionExpired           ErrorCode = "pairing_session_expired"
-	ErrorCodeParticipantLimitReached         ErrorCode = "participant_limit_reached"
-	ErrorCodePrincipalSuspended              ErrorCode = "principal_suspended"
-	ErrorCodeProjectEnvironmentMismatch      ErrorCode = "project_environment_mismatch"
-	ErrorCodeProtocolSequenceConflict        ErrorCode = "protocol_sequence_conflict"
-	ErrorCodeProtocolVersionUnsupported      ErrorCode = "protocol_version_unsupported"
-	ErrorCodeProviderAuthenticationFailed    ErrorCode = "provider_authentication_failed"
-	ErrorCodeProviderInvalidResponse         ErrorCode = "provider_invalid_response"
-	ErrorCodeProviderRateLimited             ErrorCode = "provider_rate_limited"
-	ErrorCodeProviderTimeout                 ErrorCode = "provider_timeout"
-	ErrorCodeProviderUnavailable             ErrorCode = "provider_unavailable"
-	ErrorCodeQuotaExceeded                   ErrorCode = "quota_exceeded"
-	ErrorCodeRateLimited                     ErrorCode = "rate_limited"
-	ErrorCodeReservationFailed               ErrorCode = "reservation_failed"
-	ErrorCodeResourceBusy                    ErrorCode = "resource_busy"
-	ErrorCodeResourceNotFound                ErrorCode = "resource_not_found"
-	ErrorCodeResourceOwnerMismatch           ErrorCode = "resource_owner_mismatch"
-	ErrorCodeResourceStateInvalid            ErrorCode = "resource_state_invalid"
-	ErrorCodeResumeStateExpired              ErrorCode = "resume_state_expired"
-	ErrorCodeRoomClosed                      ErrorCode = "room_closed"
-	ErrorCodeSequenceGap                     ErrorCode = "sequence_gap"
-	ErrorCodeServiceUnavailable              ErrorCode = "service_unavailable"
-	ErrorCodeSignalNotFound                  ErrorCode = "signal_not_found"
-	ErrorCodeSourceNotFound                  ErrorCode = "source_not_found"
-	ErrorCodeTaskCancelled                   ErrorCode = "task_cancelled"
-	ErrorCodeTaskInputInvalid                ErrorCode = "task_input_invalid"
-	ErrorCodeTaskNotFound                    ErrorCode = "task_not_found"
-	ErrorCodeTaskProfileInputUnsupported     ErrorCode = "task_profile_input_unsupported"
-	ErrorCodeTaskTimeout                     ErrorCode = "task_timeout"
-	ErrorCodeTicketConsumed                  ErrorCode = "ticket_consumed"
-	ErrorCodeTicketExpired                   ErrorCode = "ticket_expired"
-	ErrorCodeTicketInvalid                   ErrorCode = "ticket_invalid"
-	ErrorCodeTokenAudienceInvalid            ErrorCode = "token_audience_invalid"
-	ErrorCodeTokenExpired                    ErrorCode = "token_expired"
-	ErrorCodeTokenInvalid                    ErrorCode = "token_invalid"
-	ErrorCodeUsagePipelineUnavailable        ErrorCode = "usage_pipeline_unavailable"
+	ErrorCodeAgentBusy                            ErrorCode = "agent_busy"
+	ErrorCodeAgentControlTimeout                  ErrorCode = "agent_control_timeout"
+	ErrorCodeAgentControlUnsupported              ErrorCode = "agent_control_unsupported"
+	ErrorCodeAgentExecutionNotActive              ErrorCode = "agent_execution_not_active"
+	ErrorCodeAgentOutputDisabled                  ErrorCode = "agent_output_disabled"
+	ErrorCodeAgentProfileBindingRequiresRepublish ErrorCode = "agent_profile_binding_requires_republish"
+	ErrorCodeAgentProfileInvalid                  ErrorCode = "agent_profile_invalid"
+	ErrorCodeAgentProfileVersionStale             ErrorCode = "agent_profile_version_stale"
+	ErrorCodeAgentVerbatimSpeechUnsupported       ErrorCode = "agent_verbatim_speech_unsupported"
+	ErrorCodeAppSessionClosed                     ErrorCode = "app_session_closed"
+	ErrorCodeAppSessionExpired                    ErrorCode = "app_session_expired"
+	ErrorCodeAppSessionRevoked                    ErrorCode = "app_session_revoked"
+	ErrorCodeApplicationIncompatible              ErrorCode = "application_incompatible"
+	ErrorCodeApplicationRequirementsMissing       ErrorCode = "application_requirements_missing"
+	ErrorCodeArtifactNotFound                     ErrorCode = "artifact_not_found"
+	ErrorCodeArtifactUnavailable                  ErrorCode = "artifact_unavailable"
+	ErrorCodeAudioFormatUnsupported               ErrorCode = "audio_format_unsupported"
+	ErrorCodeAuthenticationRequired               ErrorCode = "authentication_required"
+	ErrorCodeAuthorityRevisionExhausted           ErrorCode = "authority_revision_exhausted"
+	ErrorCodeBillingProductUnavailable            ErrorCode = "billing_product_unavailable"
+	ErrorCodeBillingProviderUnavailable           ErrorCode = "billing_provider_unavailable"
+	ErrorCodeBillingRefundExceedsRemaining        ErrorCode = "billing_refund_exceeds_remaining"
+	ErrorCodeBoardNotEnabled                      ErrorCode = "board_not_enabled"
+	ErrorCodeBudgetExceeded                       ErrorCode = "budget_exceeded"
+	ErrorCodeCapabilityAuthorityUnavailable       ErrorCode = "capability_authority_unavailable"
+	ErrorCodeCapabilityEvidenceInvalid            ErrorCode = "capability_evidence_invalid"
+	ErrorCodeCapabilityNotEnabled                 ErrorCode = "capability_not_enabled"
+	ErrorCodeCapabilityRegistryMismatch           ErrorCode = "capability_registry_mismatch"
+	ErrorCodeCapabilityRevisionConflict           ErrorCode = "capability_revision_conflict"
+	ErrorCodeCapacityBusy                         ErrorCode = "capacity_busy"
+	ErrorCodeCatalogDraftStale                    ErrorCode = "catalog_draft_stale"
+	ErrorCodeClientAudioCaptureFailed             ErrorCode = "client_audio_capture_failed"
+	ErrorCodeClientBufferOverflow                 ErrorCode = "client_buffer_overflow"
+	ErrorCodeClientDeviceNotFound                 ErrorCode = "client_device_not_found"
+	ErrorCodeClientNetworkUnavailable             ErrorCode = "client_network_unavailable"
+	ErrorCodeClientNoMemory                       ErrorCode = "client_no_memory"
+	ErrorCodeClientPermissionDenied               ErrorCode = "client_permission_denied"
+	ErrorCodeConsentDenied                        ErrorCode = "consent_denied"
+	ErrorCodeConsentRequestMismatch               ErrorCode = "consent_request_mismatch"
+	ErrorCodeConsentRequired                      ErrorCode = "consent_required"
+	ErrorCodeContentBlocked                       ErrorCode = "content_blocked"
+	ErrorCodeCredentialExpired                    ErrorCode = "credential_expired"
+	ErrorCodeCredentialRevoked                    ErrorCode = "credential_revoked"
+	ErrorCodeDelegationExpired                    ErrorCode = "delegation_expired"
+	ErrorCodeDelegationRequired                   ErrorCode = "delegation_required"
+	ErrorCodeDelegationRevoked                    ErrorCode = "delegation_revoked"
+	ErrorCodeDelegationScopeExceeded              ErrorCode = "delegation_scope_exceeded"
+	ErrorCodeDeviceAlreadyClaimed                 ErrorCode = "device_already_claimed"
+	ErrorCodeDeviceCapabilityReportMissing        ErrorCode = "device_capability_report_missing"
+	ErrorCodeDeviceCapabilityReportStale          ErrorCode = "device_capability_report_stale"
+	ErrorCodeDeviceCapabilityUnavailable          ErrorCode = "device_capability_unavailable"
+	ErrorCodeDeviceConfigurationInvalid           ErrorCode = "device_configuration_invalid"
+	ErrorCodeDeviceConfigurationVersionStale      ErrorCode = "device_configuration_version_stale"
+	ErrorCodeDeviceRevoked                        ErrorCode = "device_revoked"
+	ErrorCodeFrameInvalid                         ErrorCode = "frame_invalid"
+	ErrorCodeFrameTooLarge                        ErrorCode = "frame_too_large"
+	ErrorCodeGrantMissing                         ErrorCode = "grant_missing"
+	ErrorCodeHeartbeatTimeout                     ErrorCode = "heartbeat_timeout"
+	ErrorCodeIdempotencyConflict                  ErrorCode = "idempotency_conflict"
+	ErrorCodeMessageIDConflict                    ErrorCode = "message_id_conflict"
+	ErrorCodeMessageInvalid                       ErrorCode = "message_invalid"
+	ErrorCodeNoSpeech                             ErrorCode = "no_speech"
+	ErrorCodeOauthClientNotAllowed                ErrorCode = "oauth_client_not_allowed"
+	ErrorCodeOauthResourceInvalid                 ErrorCode = "oauth_resource_invalid"
+	ErrorCodeOrderQuoteStale                      ErrorCode = "order_quote_stale"
+	ErrorCodeOrderRevisionStale                   ErrorCode = "order_revision_stale"
+	ErrorCodePairingCodeInvalid                   ErrorCode = "pairing_code_invalid"
+	ErrorCodePairingSessionExpired                ErrorCode = "pairing_session_expired"
+	ErrorCodeParticipantLimitReached              ErrorCode = "participant_limit_reached"
+	ErrorCodePrincipalSuspended                   ErrorCode = "principal_suspended"
+	ErrorCodeProjectEnvironmentMismatch           ErrorCode = "project_environment_mismatch"
+	ErrorCodeProtocolSequenceConflict             ErrorCode = "protocol_sequence_conflict"
+	ErrorCodeProtocolVersionUnsupported           ErrorCode = "protocol_version_unsupported"
+	ErrorCodeProviderAuthenticationFailed         ErrorCode = "provider_authentication_failed"
+	ErrorCodeProviderInvalidResponse              ErrorCode = "provider_invalid_response"
+	ErrorCodeProviderRateLimited                  ErrorCode = "provider_rate_limited"
+	ErrorCodeProviderTimeout                      ErrorCode = "provider_timeout"
+	ErrorCodeProviderUnavailable                  ErrorCode = "provider_unavailable"
+	ErrorCodeQuotaExceeded                        ErrorCode = "quota_exceeded"
+	ErrorCodeRateLimited                          ErrorCode = "rate_limited"
+	ErrorCodeReservationFailed                    ErrorCode = "reservation_failed"
+	ErrorCodeResourceBusy                         ErrorCode = "resource_busy"
+	ErrorCodeResourceNotFound                     ErrorCode = "resource_not_found"
+	ErrorCodeResourceOwnerMismatch                ErrorCode = "resource_owner_mismatch"
+	ErrorCodeResourceStateInvalid                 ErrorCode = "resource_state_invalid"
+	ErrorCodeResumeStateExpired                   ErrorCode = "resume_state_expired"
+	ErrorCodeRoomClosed                           ErrorCode = "room_closed"
+	ErrorCodeSequenceGap                          ErrorCode = "sequence_gap"
+	ErrorCodeServiceUnavailable                   ErrorCode = "service_unavailable"
+	ErrorCodeSignalNotFound                       ErrorCode = "signal_not_found"
+	ErrorCodeSourceNotFound                       ErrorCode = "source_not_found"
+	ErrorCodeTaskCancelled                        ErrorCode = "task_cancelled"
+	ErrorCodeTaskInputInvalid                     ErrorCode = "task_input_invalid"
+	ErrorCodeTaskNotFound                         ErrorCode = "task_not_found"
+	ErrorCodeTaskProfileInputUnsupported          ErrorCode = "task_profile_input_unsupported"
+	ErrorCodeTaskTimeout                          ErrorCode = "task_timeout"
+	ErrorCodeTicketConsumed                       ErrorCode = "ticket_consumed"
+	ErrorCodeTicketExpired                        ErrorCode = "ticket_expired"
+	ErrorCodeTicketInvalid                        ErrorCode = "ticket_invalid"
+	ErrorCodeTokenAudienceInvalid                 ErrorCode = "token_audience_invalid"
+	ErrorCodeTokenExpired                         ErrorCode = "token_expired"
+	ErrorCodeTokenInvalid                         ErrorCode = "token_invalid"
+	ErrorCodeUsagePipelineUnavailable             ErrorCode = "usage_pipeline_unavailable"
+	ErrorCodeVisitorBusy                          ErrorCode = "visitor_busy"
 )
 
 // ErrorCodeMetadata holds canonical HTTP status, retryability, and category for an ErrorCode.
@@ -290,105 +297,110 @@ type ErrorCodeMetadata struct {
 }
 
 var errorCodes = map[ErrorCode]ErrorCodeMetadata{
-	ErrorCodeAgentBusy:                       {Code: ErrorCodeAgentBusy, Category: "resource", HTTPStatus: 409, Retryable: true},
-	ErrorCodeAgentControlTimeout:             {Code: ErrorCodeAgentControlTimeout, Category: "task_provider", HTTPStatus: 504, Retryable: true},
-	ErrorCodeAgentControlUnsupported:         {Code: ErrorCodeAgentControlUnsupported, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeAgentExecutionNotActive:         {Code: ErrorCodeAgentExecutionNotActive, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeAgentOutputDisabled:             {Code: ErrorCodeAgentOutputDisabled, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeAgentVerbatimSpeechUnsupported:  {Code: ErrorCodeAgentVerbatimSpeechUnsupported, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeAppSessionClosed:                {Code: ErrorCodeAppSessionClosed, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeAppSessionExpired:               {Code: ErrorCodeAppSessionExpired, Category: "resource", HTTPStatus: 410, Retryable: false},
-	ErrorCodeAppSessionRevoked:               {Code: ErrorCodeAppSessionRevoked, Category: "authorization", HTTPStatus: 403, Retryable: false},
-	ErrorCodeApplicationIncompatible:         {Code: ErrorCodeApplicationIncompatible, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeApplicationRequirementsMissing:  {Code: ErrorCodeApplicationRequirementsMissing, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeArtifactNotFound:                {Code: ErrorCodeArtifactNotFound, Category: "resource", HTTPStatus: 404, Retryable: false},
-	ErrorCodeArtifactUnavailable:             {Code: ErrorCodeArtifactUnavailable, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeAudioFormatUnsupported:          {Code: ErrorCodeAudioFormatUnsupported, Category: "protocol", HTTPStatus: 415, Retryable: false},
-	ErrorCodeAuthenticationRequired:          {Code: ErrorCodeAuthenticationRequired, Category: "authentication", HTTPStatus: 401, Retryable: false},
-	ErrorCodeAuthorityRevisionExhausted:      {Code: ErrorCodeAuthorityRevisionExhausted, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeBillingProductUnavailable:       {Code: ErrorCodeBillingProductUnavailable, Category: "resource", HTTPStatus: 404, Retryable: false},
-	ErrorCodeBillingProviderUnavailable:      {Code: ErrorCodeBillingProviderUnavailable, Category: "task_provider", HTTPStatus: 503, Retryable: true},
-	ErrorCodeBillingRefundExceedsRemaining:   {Code: ErrorCodeBillingRefundExceedsRemaining, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeBoardNotEnabled:                 {Code: ErrorCodeBoardNotEnabled, Category: "authorization", HTTPStatus: 403, Retryable: false},
-	ErrorCodeBudgetExceeded:                  {Code: ErrorCodeBudgetExceeded, Category: "quota_rate", HTTPStatus: 429, Retryable: false},
-	ErrorCodeCapabilityAuthorityUnavailable:  {Code: ErrorCodeCapabilityAuthorityUnavailable, Category: "resource", HTTPStatus: 503, Retryable: true},
-	ErrorCodeCapabilityEvidenceInvalid:       {Code: ErrorCodeCapabilityEvidenceInvalid, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeCapabilityNotEnabled:            {Code: ErrorCodeCapabilityNotEnabled, Category: "resource", HTTPStatus: 403, Retryable: false},
-	ErrorCodeCapabilityRegistryMismatch:      {Code: ErrorCodeCapabilityRegistryMismatch, Category: "protocol", HTTPStatus: 409, Retryable: false},
-	ErrorCodeCapabilityRevisionConflict:      {Code: ErrorCodeCapabilityRevisionConflict, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeCatalogDraftStale:               {Code: ErrorCodeCatalogDraftStale, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeClientAudioCaptureFailed:        {Code: ErrorCodeClientAudioCaptureFailed, Category: "client_esp32", HTTPStatus: 0, Retryable: true},
-	ErrorCodeClientBufferOverflow:            {Code: ErrorCodeClientBufferOverflow, Category: "client_esp32", HTTPStatus: 0, Retryable: false},
-	ErrorCodeClientDeviceNotFound:            {Code: ErrorCodeClientDeviceNotFound, Category: "client_esp32", HTTPStatus: 0, Retryable: false},
-	ErrorCodeClientNetworkUnavailable:        {Code: ErrorCodeClientNetworkUnavailable, Category: "client_esp32", HTTPStatus: 0, Retryable: true},
-	ErrorCodeClientNoMemory:                  {Code: ErrorCodeClientNoMemory, Category: "client_esp32", HTTPStatus: 0, Retryable: false},
-	ErrorCodeClientPermissionDenied:          {Code: ErrorCodeClientPermissionDenied, Category: "client_esp32", HTTPStatus: 0, Retryable: false},
-	ErrorCodeConsentDenied:                   {Code: ErrorCodeConsentDenied, Category: "agent", HTTPStatus: 403, Retryable: false},
-	ErrorCodeConsentRequestMismatch:          {Code: ErrorCodeConsentRequestMismatch, Category: "agent", HTTPStatus: 409, Retryable: false},
-	ErrorCodeConsentRequired:                 {Code: ErrorCodeConsentRequired, Category: "agent", HTTPStatus: 409, Retryable: false},
-	ErrorCodeContentBlocked:                  {Code: ErrorCodeContentBlocked, Category: "task_provider", HTTPStatus: 422, Retryable: false},
-	ErrorCodeCredentialExpired:               {Code: ErrorCodeCredentialExpired, Category: "authentication", HTTPStatus: 401, Retryable: false},
-	ErrorCodeCredentialRevoked:               {Code: ErrorCodeCredentialRevoked, Category: "authentication", HTTPStatus: 401, Retryable: false},
-	ErrorCodeDelegationExpired:               {Code: ErrorCodeDelegationExpired, Category: "agent", HTTPStatus: 410, Retryable: false},
-	ErrorCodeDelegationRequired:              {Code: ErrorCodeDelegationRequired, Category: "agent", HTTPStatus: 403, Retryable: false},
-	ErrorCodeDelegationRevoked:               {Code: ErrorCodeDelegationRevoked, Category: "agent", HTTPStatus: 403, Retryable: false},
-	ErrorCodeDelegationScopeExceeded:         {Code: ErrorCodeDelegationScopeExceeded, Category: "agent", HTTPStatus: 403, Retryable: false},
-	ErrorCodeDeviceAlreadyClaimed:            {Code: ErrorCodeDeviceAlreadyClaimed, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeDeviceCapabilityReportMissing:   {Code: ErrorCodeDeviceCapabilityReportMissing, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeDeviceCapabilityReportStale:     {Code: ErrorCodeDeviceCapabilityReportStale, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeDeviceCapabilityUnavailable:     {Code: ErrorCodeDeviceCapabilityUnavailable, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeDeviceConfigurationInvalid:      {Code: ErrorCodeDeviceConfigurationInvalid, Category: "validation", HTTPStatus: 422, Retryable: false},
-	ErrorCodeDeviceConfigurationVersionStale: {Code: ErrorCodeDeviceConfigurationVersionStale, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeDeviceRevoked:                   {Code: ErrorCodeDeviceRevoked, Category: "authorization", HTTPStatus: 403, Retryable: false},
-	ErrorCodeFrameInvalid:                    {Code: ErrorCodeFrameInvalid, Category: "protocol", HTTPStatus: 400, Retryable: false},
-	ErrorCodeFrameTooLarge:                   {Code: ErrorCodeFrameTooLarge, Category: "protocol", HTTPStatus: 413, Retryable: false},
-	ErrorCodeGrantMissing:                    {Code: ErrorCodeGrantMissing, Category: "authorization", HTTPStatus: 403, Retryable: false},
-	ErrorCodeHeartbeatTimeout:                {Code: ErrorCodeHeartbeatTimeout, Category: "protocol", HTTPStatus: 408, Retryable: true},
-	ErrorCodeIdempotencyConflict:             {Code: ErrorCodeIdempotencyConflict, Category: "request", HTTPStatus: 409, Retryable: false},
-	ErrorCodeMessageIDConflict:               {Code: ErrorCodeMessageIDConflict, Category: "protocol", HTTPStatus: 409, Retryable: false},
-	ErrorCodeMessageInvalid:                  {Code: ErrorCodeMessageInvalid, Category: "protocol", HTTPStatus: 400, Retryable: false},
-	ErrorCodeNoSpeech:                        {Code: ErrorCodeNoSpeech, Category: "task_provider", HTTPStatus: 422, Retryable: false},
-	ErrorCodeOauthClientNotAllowed:           {Code: ErrorCodeOauthClientNotAllowed, Category: "agent", HTTPStatus: 403, Retryable: false},
-	ErrorCodeOauthResourceInvalid:            {Code: ErrorCodeOauthResourceInvalid, Category: "agent", HTTPStatus: 401, Retryable: false},
-	ErrorCodeOrderQuoteStale:                 {Code: ErrorCodeOrderQuoteStale, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeOrderRevisionStale:              {Code: ErrorCodeOrderRevisionStale, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodePairingCodeInvalid:              {Code: ErrorCodePairingCodeInvalid, Category: "validation", HTTPStatus: 400, Retryable: false},
-	ErrorCodePairingSessionExpired:           {Code: ErrorCodePairingSessionExpired, Category: "resource", HTTPStatus: 410, Retryable: false},
-	ErrorCodeParticipantLimitReached:         {Code: ErrorCodeParticipantLimitReached, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodePrincipalSuspended:              {Code: ErrorCodePrincipalSuspended, Category: "authorization", HTTPStatus: 403, Retryable: false},
-	ErrorCodeProjectEnvironmentMismatch:      {Code: ErrorCodeProjectEnvironmentMismatch, Category: "authorization", HTTPStatus: 403, Retryable: false},
-	ErrorCodeProtocolSequenceConflict:        {Code: ErrorCodeProtocolSequenceConflict, Category: "protocol", HTTPStatus: 409, Retryable: false},
-	ErrorCodeProtocolVersionUnsupported:      {Code: ErrorCodeProtocolVersionUnsupported, Category: "protocol", HTTPStatus: 400, Retryable: false},
-	ErrorCodeProviderAuthenticationFailed:    {Code: ErrorCodeProviderAuthenticationFailed, Category: "task_provider", HTTPStatus: 502, Retryable: false},
-	ErrorCodeProviderInvalidResponse:         {Code: ErrorCodeProviderInvalidResponse, Category: "task_provider", HTTPStatus: 502, Retryable: true},
-	ErrorCodeProviderRateLimited:             {Code: ErrorCodeProviderRateLimited, Category: "task_provider", HTTPStatus: 503, Retryable: true},
-	ErrorCodeProviderTimeout:                 {Code: ErrorCodeProviderTimeout, Category: "task_provider", HTTPStatus: 504, Retryable: true},
-	ErrorCodeProviderUnavailable:             {Code: ErrorCodeProviderUnavailable, Category: "task_provider", HTTPStatus: 503, Retryable: true},
-	ErrorCodeQuotaExceeded:                   {Code: ErrorCodeQuotaExceeded, Category: "quota_rate", HTTPStatus: 429, Retryable: false},
-	ErrorCodeRateLimited:                     {Code: ErrorCodeRateLimited, Category: "quota_rate", HTTPStatus: 429, Retryable: true},
-	ErrorCodeReservationFailed:               {Code: ErrorCodeReservationFailed, Category: "quota_rate", HTTPStatus: 409, Retryable: true},
-	ErrorCodeResourceBusy:                    {Code: ErrorCodeResourceBusy, Category: "client_esp32", HTTPStatus: 0, Retryable: true},
-	ErrorCodeResourceNotFound:                {Code: ErrorCodeResourceNotFound, Category: "resource", HTTPStatus: 404, Retryable: false},
-	ErrorCodeResourceOwnerMismatch:           {Code: ErrorCodeResourceOwnerMismatch, Category: "authorization", HTTPStatus: 403, Retryable: false},
-	ErrorCodeResourceStateInvalid:            {Code: ErrorCodeResourceStateInvalid, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeResumeStateExpired:              {Code: ErrorCodeResumeStateExpired, Category: "protocol", HTTPStatus: 410, Retryable: false},
-	ErrorCodeRoomClosed:                      {Code: ErrorCodeRoomClosed, Category: "resource", HTTPStatus: 409, Retryable: false},
-	ErrorCodeSequenceGap:                     {Code: ErrorCodeSequenceGap, Category: "protocol", HTTPStatus: 409, Retryable: true},
-	ErrorCodeServiceUnavailable:              {Code: ErrorCodeServiceUnavailable, Category: "resource", HTTPStatus: 503, Retryable: true},
-	ErrorCodeSignalNotFound:                  {Code: ErrorCodeSignalNotFound, Category: "resource", HTTPStatus: 404, Retryable: false},
-	ErrorCodeSourceNotFound:                  {Code: ErrorCodeSourceNotFound, Category: "resource", HTTPStatus: 404, Retryable: false},
-	ErrorCodeTaskCancelled:                   {Code: ErrorCodeTaskCancelled, Category: "task_provider", HTTPStatus: 409, Retryable: false},
-	ErrorCodeTaskInputInvalid:                {Code: ErrorCodeTaskInputInvalid, Category: "validation", HTTPStatus: 422, Retryable: false},
-	ErrorCodeTaskNotFound:                    {Code: ErrorCodeTaskNotFound, Category: "resource", HTTPStatus: 404, Retryable: false},
-	ErrorCodeTaskProfileInputUnsupported:     {Code: ErrorCodeTaskProfileInputUnsupported, Category: "validation", HTTPStatus: 422, Retryable: false},
-	ErrorCodeTaskTimeout:                     {Code: ErrorCodeTaskTimeout, Category: "task_provider", HTTPStatus: 504, Retryable: true},
-	ErrorCodeTicketConsumed:                  {Code: ErrorCodeTicketConsumed, Category: "authentication", HTTPStatus: 409, Retryable: false},
-	ErrorCodeTicketExpired:                   {Code: ErrorCodeTicketExpired, Category: "authentication", HTTPStatus: 401, Retryable: false},
-	ErrorCodeTicketInvalid:                   {Code: ErrorCodeTicketInvalid, Category: "authentication", HTTPStatus: 401, Retryable: false},
-	ErrorCodeTokenAudienceInvalid:            {Code: ErrorCodeTokenAudienceInvalid, Category: "authentication", HTTPStatus: 401, Retryable: false},
-	ErrorCodeTokenExpired:                    {Code: ErrorCodeTokenExpired, Category: "authentication", HTTPStatus: 401, Retryable: false},
-	ErrorCodeTokenInvalid:                    {Code: ErrorCodeTokenInvalid, Category: "authentication", HTTPStatus: 401, Retryable: false},
-	ErrorCodeUsagePipelineUnavailable:        {Code: ErrorCodeUsagePipelineUnavailable, Category: "quota_rate", HTTPStatus: 503, Retryable: true},
+	ErrorCodeAgentBusy:                            {Code: ErrorCodeAgentBusy, Category: "resource", HTTPStatus: 409, Retryable: true},
+	ErrorCodeAgentControlTimeout:                  {Code: ErrorCodeAgentControlTimeout, Category: "task_provider", HTTPStatus: 504, Retryable: true},
+	ErrorCodeAgentControlUnsupported:              {Code: ErrorCodeAgentControlUnsupported, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeAgentExecutionNotActive:              {Code: ErrorCodeAgentExecutionNotActive, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeAgentOutputDisabled:                  {Code: ErrorCodeAgentOutputDisabled, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeAgentProfileBindingRequiresRepublish: {Code: ErrorCodeAgentProfileBindingRequiresRepublish, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeAgentProfileInvalid:                  {Code: ErrorCodeAgentProfileInvalid, Category: "validation", HTTPStatus: 422, Retryable: false},
+	ErrorCodeAgentProfileVersionStale:             {Code: ErrorCodeAgentProfileVersionStale, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeAgentVerbatimSpeechUnsupported:       {Code: ErrorCodeAgentVerbatimSpeechUnsupported, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeAppSessionClosed:                     {Code: ErrorCodeAppSessionClosed, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeAppSessionExpired:                    {Code: ErrorCodeAppSessionExpired, Category: "resource", HTTPStatus: 410, Retryable: false},
+	ErrorCodeAppSessionRevoked:                    {Code: ErrorCodeAppSessionRevoked, Category: "authorization", HTTPStatus: 403, Retryable: false},
+	ErrorCodeApplicationIncompatible:              {Code: ErrorCodeApplicationIncompatible, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeApplicationRequirementsMissing:       {Code: ErrorCodeApplicationRequirementsMissing, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeArtifactNotFound:                     {Code: ErrorCodeArtifactNotFound, Category: "resource", HTTPStatus: 404, Retryable: false},
+	ErrorCodeArtifactUnavailable:                  {Code: ErrorCodeArtifactUnavailable, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeAudioFormatUnsupported:               {Code: ErrorCodeAudioFormatUnsupported, Category: "protocol", HTTPStatus: 415, Retryable: false},
+	ErrorCodeAuthenticationRequired:               {Code: ErrorCodeAuthenticationRequired, Category: "authentication", HTTPStatus: 401, Retryable: false},
+	ErrorCodeAuthorityRevisionExhausted:           {Code: ErrorCodeAuthorityRevisionExhausted, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeBillingProductUnavailable:            {Code: ErrorCodeBillingProductUnavailable, Category: "resource", HTTPStatus: 404, Retryable: false},
+	ErrorCodeBillingProviderUnavailable:           {Code: ErrorCodeBillingProviderUnavailable, Category: "task_provider", HTTPStatus: 503, Retryable: true},
+	ErrorCodeBillingRefundExceedsRemaining:        {Code: ErrorCodeBillingRefundExceedsRemaining, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeBoardNotEnabled:                      {Code: ErrorCodeBoardNotEnabled, Category: "authorization", HTTPStatus: 403, Retryable: false},
+	ErrorCodeBudgetExceeded:                       {Code: ErrorCodeBudgetExceeded, Category: "quota_rate", HTTPStatus: 429, Retryable: false},
+	ErrorCodeCapabilityAuthorityUnavailable:       {Code: ErrorCodeCapabilityAuthorityUnavailable, Category: "resource", HTTPStatus: 503, Retryable: true},
+	ErrorCodeCapabilityEvidenceInvalid:            {Code: ErrorCodeCapabilityEvidenceInvalid, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeCapabilityNotEnabled:                 {Code: ErrorCodeCapabilityNotEnabled, Category: "resource", HTTPStatus: 403, Retryable: false},
+	ErrorCodeCapabilityRegistryMismatch:           {Code: ErrorCodeCapabilityRegistryMismatch, Category: "protocol", HTTPStatus: 409, Retryable: false},
+	ErrorCodeCapabilityRevisionConflict:           {Code: ErrorCodeCapabilityRevisionConflict, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeCapacityBusy:                         {Code: ErrorCodeCapacityBusy, Category: "quota_rate", HTTPStatus: 429, Retryable: true},
+	ErrorCodeCatalogDraftStale:                    {Code: ErrorCodeCatalogDraftStale, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeClientAudioCaptureFailed:             {Code: ErrorCodeClientAudioCaptureFailed, Category: "client_esp32", HTTPStatus: 0, Retryable: true},
+	ErrorCodeClientBufferOverflow:                 {Code: ErrorCodeClientBufferOverflow, Category: "client_esp32", HTTPStatus: 0, Retryable: false},
+	ErrorCodeClientDeviceNotFound:                 {Code: ErrorCodeClientDeviceNotFound, Category: "client_esp32", HTTPStatus: 0, Retryable: false},
+	ErrorCodeClientNetworkUnavailable:             {Code: ErrorCodeClientNetworkUnavailable, Category: "client_esp32", HTTPStatus: 0, Retryable: true},
+	ErrorCodeClientNoMemory:                       {Code: ErrorCodeClientNoMemory, Category: "client_esp32", HTTPStatus: 0, Retryable: false},
+	ErrorCodeClientPermissionDenied:               {Code: ErrorCodeClientPermissionDenied, Category: "client_esp32", HTTPStatus: 0, Retryable: false},
+	ErrorCodeConsentDenied:                        {Code: ErrorCodeConsentDenied, Category: "agent", HTTPStatus: 403, Retryable: false},
+	ErrorCodeConsentRequestMismatch:               {Code: ErrorCodeConsentRequestMismatch, Category: "agent", HTTPStatus: 409, Retryable: false},
+	ErrorCodeConsentRequired:                      {Code: ErrorCodeConsentRequired, Category: "agent", HTTPStatus: 409, Retryable: false},
+	ErrorCodeContentBlocked:                       {Code: ErrorCodeContentBlocked, Category: "task_provider", HTTPStatus: 422, Retryable: false},
+	ErrorCodeCredentialExpired:                    {Code: ErrorCodeCredentialExpired, Category: "authentication", HTTPStatus: 401, Retryable: false},
+	ErrorCodeCredentialRevoked:                    {Code: ErrorCodeCredentialRevoked, Category: "authentication", HTTPStatus: 401, Retryable: false},
+	ErrorCodeDelegationExpired:                    {Code: ErrorCodeDelegationExpired, Category: "agent", HTTPStatus: 410, Retryable: false},
+	ErrorCodeDelegationRequired:                   {Code: ErrorCodeDelegationRequired, Category: "agent", HTTPStatus: 403, Retryable: false},
+	ErrorCodeDelegationRevoked:                    {Code: ErrorCodeDelegationRevoked, Category: "agent", HTTPStatus: 403, Retryable: false},
+	ErrorCodeDelegationScopeExceeded:              {Code: ErrorCodeDelegationScopeExceeded, Category: "agent", HTTPStatus: 403, Retryable: false},
+	ErrorCodeDeviceAlreadyClaimed:                 {Code: ErrorCodeDeviceAlreadyClaimed, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeDeviceCapabilityReportMissing:        {Code: ErrorCodeDeviceCapabilityReportMissing, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeDeviceCapabilityReportStale:          {Code: ErrorCodeDeviceCapabilityReportStale, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeDeviceCapabilityUnavailable:          {Code: ErrorCodeDeviceCapabilityUnavailable, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeDeviceConfigurationInvalid:           {Code: ErrorCodeDeviceConfigurationInvalid, Category: "validation", HTTPStatus: 422, Retryable: false},
+	ErrorCodeDeviceConfigurationVersionStale:      {Code: ErrorCodeDeviceConfigurationVersionStale, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeDeviceRevoked:                        {Code: ErrorCodeDeviceRevoked, Category: "authorization", HTTPStatus: 403, Retryable: false},
+	ErrorCodeFrameInvalid:                         {Code: ErrorCodeFrameInvalid, Category: "protocol", HTTPStatus: 400, Retryable: false},
+	ErrorCodeFrameTooLarge:                        {Code: ErrorCodeFrameTooLarge, Category: "protocol", HTTPStatus: 413, Retryable: false},
+	ErrorCodeGrantMissing:                         {Code: ErrorCodeGrantMissing, Category: "authorization", HTTPStatus: 403, Retryable: false},
+	ErrorCodeHeartbeatTimeout:                     {Code: ErrorCodeHeartbeatTimeout, Category: "protocol", HTTPStatus: 408, Retryable: true},
+	ErrorCodeIdempotencyConflict:                  {Code: ErrorCodeIdempotencyConflict, Category: "request", HTTPStatus: 409, Retryable: false},
+	ErrorCodeMessageIDConflict:                    {Code: ErrorCodeMessageIDConflict, Category: "protocol", HTTPStatus: 409, Retryable: false},
+	ErrorCodeMessageInvalid:                       {Code: ErrorCodeMessageInvalid, Category: "protocol", HTTPStatus: 400, Retryable: false},
+	ErrorCodeNoSpeech:                             {Code: ErrorCodeNoSpeech, Category: "task_provider", HTTPStatus: 422, Retryable: false},
+	ErrorCodeOauthClientNotAllowed:                {Code: ErrorCodeOauthClientNotAllowed, Category: "agent", HTTPStatus: 403, Retryable: false},
+	ErrorCodeOauthResourceInvalid:                 {Code: ErrorCodeOauthResourceInvalid, Category: "agent", HTTPStatus: 401, Retryable: false},
+	ErrorCodeOrderQuoteStale:                      {Code: ErrorCodeOrderQuoteStale, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeOrderRevisionStale:                   {Code: ErrorCodeOrderRevisionStale, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodePairingCodeInvalid:                   {Code: ErrorCodePairingCodeInvalid, Category: "validation", HTTPStatus: 400, Retryable: false},
+	ErrorCodePairingSessionExpired:                {Code: ErrorCodePairingSessionExpired, Category: "resource", HTTPStatus: 410, Retryable: false},
+	ErrorCodeParticipantLimitReached:              {Code: ErrorCodeParticipantLimitReached, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodePrincipalSuspended:                   {Code: ErrorCodePrincipalSuspended, Category: "authorization", HTTPStatus: 403, Retryable: false},
+	ErrorCodeProjectEnvironmentMismatch:           {Code: ErrorCodeProjectEnvironmentMismatch, Category: "authorization", HTTPStatus: 403, Retryable: false},
+	ErrorCodeProtocolSequenceConflict:             {Code: ErrorCodeProtocolSequenceConflict, Category: "protocol", HTTPStatus: 409, Retryable: false},
+	ErrorCodeProtocolVersionUnsupported:           {Code: ErrorCodeProtocolVersionUnsupported, Category: "protocol", HTTPStatus: 400, Retryable: false},
+	ErrorCodeProviderAuthenticationFailed:         {Code: ErrorCodeProviderAuthenticationFailed, Category: "task_provider", HTTPStatus: 502, Retryable: false},
+	ErrorCodeProviderInvalidResponse:              {Code: ErrorCodeProviderInvalidResponse, Category: "task_provider", HTTPStatus: 502, Retryable: true},
+	ErrorCodeProviderRateLimited:                  {Code: ErrorCodeProviderRateLimited, Category: "task_provider", HTTPStatus: 503, Retryable: true},
+	ErrorCodeProviderTimeout:                      {Code: ErrorCodeProviderTimeout, Category: "task_provider", HTTPStatus: 504, Retryable: true},
+	ErrorCodeProviderUnavailable:                  {Code: ErrorCodeProviderUnavailable, Category: "task_provider", HTTPStatus: 503, Retryable: true},
+	ErrorCodeQuotaExceeded:                        {Code: ErrorCodeQuotaExceeded, Category: "quota_rate", HTTPStatus: 429, Retryable: false},
+	ErrorCodeRateLimited:                          {Code: ErrorCodeRateLimited, Category: "quota_rate", HTTPStatus: 429, Retryable: true},
+	ErrorCodeReservationFailed:                    {Code: ErrorCodeReservationFailed, Category: "quota_rate", HTTPStatus: 409, Retryable: true},
+	ErrorCodeResourceBusy:                         {Code: ErrorCodeResourceBusy, Category: "client_esp32", HTTPStatus: 0, Retryable: true},
+	ErrorCodeResourceNotFound:                     {Code: ErrorCodeResourceNotFound, Category: "resource", HTTPStatus: 404, Retryable: false},
+	ErrorCodeResourceOwnerMismatch:                {Code: ErrorCodeResourceOwnerMismatch, Category: "authorization", HTTPStatus: 403, Retryable: false},
+	ErrorCodeResourceStateInvalid:                 {Code: ErrorCodeResourceStateInvalid, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeResumeStateExpired:                   {Code: ErrorCodeResumeStateExpired, Category: "protocol", HTTPStatus: 410, Retryable: false},
+	ErrorCodeRoomClosed:                           {Code: ErrorCodeRoomClosed, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeSequenceGap:                          {Code: ErrorCodeSequenceGap, Category: "protocol", HTTPStatus: 409, Retryable: true},
+	ErrorCodeServiceUnavailable:                   {Code: ErrorCodeServiceUnavailable, Category: "resource", HTTPStatus: 503, Retryable: true},
+	ErrorCodeSignalNotFound:                       {Code: ErrorCodeSignalNotFound, Category: "resource", HTTPStatus: 404, Retryable: false},
+	ErrorCodeSourceNotFound:                       {Code: ErrorCodeSourceNotFound, Category: "resource", HTTPStatus: 404, Retryable: false},
+	ErrorCodeTaskCancelled:                        {Code: ErrorCodeTaskCancelled, Category: "task_provider", HTTPStatus: 409, Retryable: false},
+	ErrorCodeTaskInputInvalid:                     {Code: ErrorCodeTaskInputInvalid, Category: "validation", HTTPStatus: 422, Retryable: false},
+	ErrorCodeTaskNotFound:                         {Code: ErrorCodeTaskNotFound, Category: "resource", HTTPStatus: 404, Retryable: false},
+	ErrorCodeTaskProfileInputUnsupported:          {Code: ErrorCodeTaskProfileInputUnsupported, Category: "validation", HTTPStatus: 422, Retryable: false},
+	ErrorCodeTaskTimeout:                          {Code: ErrorCodeTaskTimeout, Category: "task_provider", HTTPStatus: 504, Retryable: true},
+	ErrorCodeTicketConsumed:                       {Code: ErrorCodeTicketConsumed, Category: "authentication", HTTPStatus: 409, Retryable: false},
+	ErrorCodeTicketExpired:                        {Code: ErrorCodeTicketExpired, Category: "authentication", HTTPStatus: 401, Retryable: false},
+	ErrorCodeTicketInvalid:                        {Code: ErrorCodeTicketInvalid, Category: "authentication", HTTPStatus: 401, Retryable: false},
+	ErrorCodeTokenAudienceInvalid:                 {Code: ErrorCodeTokenAudienceInvalid, Category: "authentication", HTTPStatus: 401, Retryable: false},
+	ErrorCodeTokenExpired:                         {Code: ErrorCodeTokenExpired, Category: "authentication", HTTPStatus: 401, Retryable: false},
+	ErrorCodeTokenInvalid:                         {Code: ErrorCodeTokenInvalid, Category: "authentication", HTTPStatus: 401, Retryable: false},
+	ErrorCodeUsagePipelineUnavailable:             {Code: ErrorCodeUsagePipelineUnavailable, Category: "quota_rate", HTTPStatus: 503, Retryable: true},
+	ErrorCodeVisitorBusy:                          {Code: ErrorCodeVisitorBusy, Category: "quota_rate", HTTPStatus: 429, Retryable: false},
 }
 
 // ErrorCodesMap returns a defensive copy of all canonical error code metadata.
@@ -1961,7 +1973,7 @@ var operations = map[OperationID]OperationSpec{
 		Auth:                 AuthModeBearer,
 		Idempotency:          IdempotencyNone,
 		MinimumProtocol:      1,
-		AdmitsRegistryDigest: false,
+		AdmitsRegistryDigest: true,
 		IsDevicePrincipal:    false,
 		HasRequestBody:       false,
 		PathParams:           []string{"connection_id"},

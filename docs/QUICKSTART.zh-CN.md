@@ -15,7 +15,7 @@
 ## 1. 安装模块
 
 ```bash
-go get github.com/OneSay-AI/onesay-go-sdk@v0.1.0
+go get github.com/OneSay-AI/onesay-go-sdk@v0.2.0
 ```
 
 如需直连LiveKit WebRTC房间，请同时引入未修改上游LiveKit Go SDK：

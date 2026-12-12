@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "onesay-go-sdk",
-  "version": "v0.1.0",
+  "version": "v0.2.0",
   "files": [
     {
       "path": ".gitattributes",
@@ -10,13 +10,13 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 2093,
-      "sha256": "45804615c3b6875f4a1893234d468ee0c3b2eaabcd75ae93d1196bc155eb7e86"
+      "bytes": 2982,
+      "sha256": "e9201536d9b53fd9c81e8207dcd00f7507760924b660c15e0a071193d17951bf"
     },
     {
       "path": "CHANGELOG.zh-CN.md",
-      "bytes": 1991,
-      "sha256": "89a86f5735d8b24553ff4486f3a56ec5976c21246147fa5b2b50b5e80c0c800e"
+      "bytes": 2861,
+      "sha256": "540cf45ea5f9ff8081745093b7fa15c46616382a228664a0d68d3e81a12cd4e4"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -41,12 +41,12 @@
     {
       "path": "README.md",
       "bytes": 9033,
-      "sha256": "b7b996f678d6c80c9c9ff345ebe2d71a077c4f04e6648b9522c84fdba08a1bec"
+      "sha256": "2cdfce7d9697f346945456fee17c6d6f59cdb5a0280604c3e5fb9ef6720c578a"
     },
     {
       "path": "README.zh-CN.md",
       "bytes": 8817,
-      "sha256": "a1d16fa61889be642ae2004a8d22739acf1ac76d34a0efe14bcb76a21e910ad4"
+      "sha256": "7f09c892e0bb6d72477a3096a8b1ef6fd69e72f9a209dc4fa0fa2e6c81c78422"
     },
     {
       "path": "SECURITY.md",
@@ -100,18 +100,18 @@
     },
     {
       "path": "control/generated_models.go",
-      "bytes": 22277,
-      "sha256": "4de0d8d12a6730a1823e9a86d762c0eadca130c2976dfa3529ede504c9a5cfa4"
+      "bytes": 22788,
+      "sha256": "905dd4ab0200e9867e03a637c33d2982e0041018f399a257584fe085bcc3b4df"
     },
     {
       "path": "control/generated_spec.go",
-      "bytes": 159857,
-      "sha256": "6008c0f9ab67f27bbd6b96ee968edf659d972244bf568007b5ff0f23526b1b66"
+      "bytes": 162219,
+      "sha256": "29d98c055a60f1d4f9a6db4e419f58b515b6024958f2f4421d848ecb84f0099e"
     },
     {
       "path": "control_test.go",
-      "bytes": 29175,
-      "sha256": "b3ec5eef220bddce8f28276a6361261e623f5018dcc99fa210bd71165b56cdcc"
+      "bytes": 29584,
+      "sha256": "2bc0c2bae646a7bc0cd0e0ce028a78385f9411be18758cf716ec84aa30afbb3a"
     },
     {
       "path": "doc.go",
@@ -121,12 +121,12 @@
     {
       "path": "docs/QUICKSTART.md",
       "bytes": 5986,
-      "sha256": "38c493cf6b6b4133386f522560d6c8c7f55eae19642e337b55087d44217dd7d4"
+      "sha256": "6c7b9615ac313a51562d8af1b4001a4ef3b73b8d71953cbb20c0eb0b65724e28"
     },
     {
       "path": "docs/QUICKSTART.zh-CN.md",
       "bytes": 5893,
-      "sha256": "33b02a39ed52362782170ef5214b8cefc5e6261e222be54f8a15bdc5f566f55d"
+      "sha256": "6ce55cbcbd4ada5e10ef9042500ec392120094243629db4095dc6811dee37aaa"
     },
     {
       "path": "errors.go",
@@ -195,13 +195,13 @@
     },
     {
       "path": "rtc/rtc_test.go",
-      "bytes": 31184,
-      "sha256": "b00e6e772225cb5f5460fc7ce4b36799bb64ce8abf331cfcd4cb1ecb55873d34"
+      "bytes": 31269,
+      "sha256": "2ad2a3773368f365d033aaa4992970c55abdea382929dc9847fe4f5ce23a028d"
     },
     {
       "path": "rtc/token_source.go",
-      "bytes": 38420,
-      "sha256": "545f044533c2799b3bc5a50dcc12cb419b35416a92813f7812dcb7f15e1898bb"
+      "bytes": 38547,
+      "sha256": "f2e518121baadf5d6f15cf15ef65a4db1eb8728005a457cfff152379ca82f3b5"
     },
     {
       "path": "transport.go",

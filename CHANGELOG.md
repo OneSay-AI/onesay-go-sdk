@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md)
 
+## 0.2.0 (preview)
+
+### Changed
+
+- **Device mode defaults to the Agent profile `call`.** `rtc.DefaultDeviceAgentProfile` is now `call`: the Environment's realtime AI Agent and the one Agent profile OneSay offers. The earlier default, `voice.realtime.v1`, is not an Agent profile, so no Agent joined those calls. The service refuses any other profile with 404 `resource_not_found` (`details.resource` is `agent_profile`) before it creates anything.
+- **Generated OpenAPI spec and models updated for Contract Protocols 5–8.** Regenerated `control/generated_spec.go` and `control/generated_models.go` with served Contract Protocols `[]int{5, 6, 7, 8}`, `getRTCMediaKeys` protocol declaration support, published Agent Profile error codes and grants, and generation-based `RTCMediaKeysResource` (`KeyModel`, `CurrentKey`, pointer-typed optional `ExpiresAt` and `PublicationID`) DTO updates.
+
 ## 0.1.0 (preview)
 
 The initial preview release of OneSay Go SDK (`github.com/OneSay-AI/onesay-go-sdk`). APIs may change during 0.x.

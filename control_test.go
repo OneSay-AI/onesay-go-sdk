@@ -237,7 +237,8 @@ func TestProtocolDigestAndAnonymousHeaderInvariants(t *testing.T) {
 	// 2. Anonymous visitor-consent/grant & withdraw MUST NEVER send Authorization (and send Protocol 6 Registry-Digest).
 	// 3. Non-declaration GetRTCConnection MUST NEVER send Registry-Digest.
 	// 4. Device-principal GetDeviceAgentCall MUST NEVER send Registry-Digest.
-	// 5. Unserved Protocol 7 LookupDevicePairing MUST NEVER auto-attach Registry-Digest.
+	// 5. LookupDevicePairing (protocol 7) MUST NEVER auto-attach Registry-Digest while protocol 7 is unserved; once it is served it
+	//    carries the client's declared digest, as every served operation that admits the declaration does.
 	client, err := onesay.NewClient(
 		onesay.WithEnvironment(onesay.MustCustom(srv.URL)),
 		onesay.WithHTTPClient(srv.Client()),
@@ -304,9 +305,14 @@ func TestProtocolDigestAndAnonymousHeaderInvariants(t *testing.T) {
 	if captured[4].auth != "Bearer short_lived_user_token" || captured[4].digest != "" {
 		t.Fatalf("getDeviceAgentCall headers invalid: %+v", captured[4])
 	}
-	// 5: lookupDevicePairing (unserved v7 -> Auth present, zero Digest, normalized code AB1201)
-	if captured[5].auth != "Bearer short_lived_user_token" || captured[5].digest != "" || captured[5].queryCode != "AB1201" {
-		t.Fatalf("lookupDevicePairing headers/query invalid: %+v", captured[5])
+	// 5: lookupDevicePairing (protocol 7 -> Auth present, normalized code AB1201; zero Digest while v7 is unserved, the client's
+	// declared protocol 6 Digest once it is served)
+	wantPairingDigest := ""
+	if p7, ok := control.LookupContractProtocol(7); ok && p7.Served {
+		wantPairingDigest = p6.Digest
+	}
+	if captured[5].auth != "Bearer short_lived_user_token" || captured[5].digest != wantPairingDigest || captured[5].queryCode != "AB1201" {
+		t.Fatalf("lookupDevicePairing headers/query invalid: %+v (want digest %q)", captured[5], wantPairingDigest)
 	}
 
 	// Explicitly passing Registry-Digest to a device-principal or non-declaration op must fail closed.

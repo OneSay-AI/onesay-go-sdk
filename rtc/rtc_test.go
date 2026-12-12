@@ -712,13 +712,15 @@ func TestE2EEHKDFRFC5869AndPollerRetentionAndFutureEpochPreloading(t *testing.T)
 					Retryable: true,
 				}
 			}
+			expiresAt := baseNow.Add(time.Hour).Format(time.RFC3339)
+			pubAgent := "pub_agent"
 			return control.RTCMediaKeysResource{
 				ConnectionID:         "conn_e2ee_1",
 				ConnectionGeneration: 2,
 				MediaEncryption:      "e2ee",
 				RootVersion:          "v1",
 				IssuedAt:             baseNow.Format(time.RFC3339),
-				ExpiresAt:            baseNow.Add(time.Hour).Format(time.RFC3339),
+				ExpiresAt:            &expiresAt,
 				Sender: &control.RTCMediaKeySender{
 					PublisherIdentity: "local_sender",
 					Keys: []control.RTCMediaKeyEntry{
@@ -740,7 +742,7 @@ func TestE2EEHKDFRFC5869AndPollerRetentionAndFutureEpochPreloading(t *testing.T)
 				},
 				Receivers: []control.RTCMediaKeyReceiver{
 					{
-						PublicationID:     "pub_agent",
+						PublicationID:     &pubAgent,
 						PublisherIdentity: "agent_peer",
 						Keys: []control.RTCMediaKeyEntry{
 							{
@@ -823,13 +825,14 @@ func TestE2EEHKDFRFC5869AndPollerRetentionAndFutureEpochPreloading(t *testing.T)
 			return nil
 		},
 		FetchKeys: func(ctx context.Context) (control.RTCMediaKeysResource, error) {
+			farExpiresAt := baseNow.Add(4 * time.Hour).Format(time.RFC3339)
 			return control.RTCMediaKeysResource{
 				ConnectionID:         "conn_e2ee_far",
 				ConnectionGeneration: 1,
 				MediaEncryption:      "e2ee",
 				RootVersion:          "v1",
 				IssuedAt:             baseNow.Format(time.RFC3339),
-				ExpiresAt:            baseNow.Add(4 * time.Hour).Format(time.RFC3339),
+				ExpiresAt:            &farExpiresAt,
 				Sender: &control.RTCMediaKeySender{
 					PublisherIdentity: "local_sender",
 					Keys: []control.RTCMediaKeyEntry{

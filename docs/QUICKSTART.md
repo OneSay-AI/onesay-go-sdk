@@ -15,7 +15,7 @@ Use the OneSay Go SDK (`github.com/OneSay-AI/onesay-go-sdk`) to call OneSay Cont
 ## 1. Install the module
 
 ```bash
-go get github.com/OneSay-AI/onesay-go-sdk@v0.1.0
+go get github.com/OneSay-AI/onesay-go-sdk@v0.2.0
 ```
 
 To connect directly to LiveKit WebRTC rooms, also add the unmodified upstream LiveKit Go SDK:
