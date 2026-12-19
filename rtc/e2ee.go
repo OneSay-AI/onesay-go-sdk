@@ -1,30 +1,69 @@
 package rtc
 
 import (
+	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
-	"fmt"
-	"sort"
+	"io"
+	"strconv"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	onesay "github.com/OneSay-AI/onesay-go-sdk"
 	"github.com/OneSay-AI/onesay-go-sdk/control"
 )
 
+// Selected-mode media keys.
+//
+// Keys are read once at join and read again only on a server-origin reliable rotation notice
+// (topic "onesay.e2ee.rotate", no sender participant), on Room reconnect, or for bounded self-healing
+// (an encryption error, or a subscribed track from a publisher without an installed key). There is
+// no periodic request, no client-clock expiry decision, and no scheduled key activation. Receiver keys
+// are always installed before the local sender key, and the sender's active key index is set last.
 const (
-	// DefaultE2EEPollInterval is the canonical 15-second media-key polling cadence.
-	DefaultE2EEPollInterval = 15 * time.Second
-	// E2EEMediaKeyByteLength is the canonical 32-byte raw media key size.
+	// E2EEMediaKeyByteLength is the size of one issued raw media key.
 	E2EEMediaKeyByteLength = 32
-	// E2EEKeyringSize is the canonical 16-slot LiveKit keyring size (key_index = epoch % 16).
+	// E2EEKeyringSize is the LiveKit key ring size (key_index = key_generation % 16).
 	E2EEKeyringSize = 16
-	// minE2EEPollInterval prevents busy loops when callers configure custom poll intervals.
-	minE2EEPollInterval = 50 * time.Millisecond
+	// E2EEMediaKeyRotationTopic is the reserved LiveKit data topic of server rotation notices.
+	E2EEMediaKeyRotationTopic = "onesay.e2ee.rotate"
+	// E2EEMediaKeyMaxRetries bounds retries and self-heal reads without progress.
+	E2EEMediaKeyMaxRetries = 5
+	// E2EEMediaKeyMaxReceivers bounds the receivers accepted in one media-key response.
+	E2EEMediaKeyMaxReceivers = 64
+	// E2EEMediaKeyMaxNoticeBytes bounds the payload of one rotation notice.
+	E2EEMediaKeyMaxNoticeBytes = 512
+
+	mediaKeyModelGeneration = "generation"
+	mediaKeyLegacyEpochMs   = 30_000
+	mediaKeyMaxSafeInteger  = 1<<53 - 1
 )
+
+var mediaKeyBackoff = [...]time.Duration{
+	1 * time.Second,
+	2 * time.Second,
+	4 * time.Second,
+	8 * time.Second,
+	16 * time.Second,
+	30 * time.Second,
+}
+
+// E2EEMediaKeyBackoff returns a copy of the one-shot retry delays (1, 2, 4, 8, 16 and 30 seconds).
+func E2EEMediaKeyBackoff() []time.Duration {
+	out := make([]time.Duration, len(mediaKeyBackoff))
+	copy(out, mediaKeyBackoff[:])
+	return out
+}
+
+// defaultMediaKeyAfterFunc is the platform one-shot delay used for retry backoff.
+func defaultMediaKeyAfterFunc(d time.Duration, f func()) func() bool {
+	return time.AfterFunc(d, f).Stop
+}
 
 // DeriveHKDFSHA256 derives length bytes of key material using RFC 5869 HKDF-SHA256
 // with zero external dependencies (Go stdlib crypto/hmac + crypto/sha256).
@@ -63,112 +102,122 @@ func DeriveHKDFSHA256(ikm, salt, info []byte, length int) ([]byte, error) {
 	return out[:length], nil
 }
 
-// MediaKeySink receives validated 32-byte E2EE media keys (and optional HKDF-derived subkeys)
-// for installation into LiveKit's key provider, plus sender key-index activation notifications.
+// MediaKeySink installs issued 32-byte media keys into LiveKit's key provider and sets the
+// local sender's active key index.
 //
-// Important: E2EEKeyPoller zeroizes keyData immediately after InstallMediaKey returns;
-// implementations that retain key bytes beyond the call must make their own copy.
+// MediaKeyController zeroes keyData as soon as InstallMediaKey returns; an implementation that
+// keeps key bytes must copy (or derive from) them during the call.
 type MediaKeySink interface {
 	InstallMediaKey(ctx context.Context, keyData []byte, participantIdentity string, keyIndex int) error
 	ActivateSenderKeyIndex(ctx context.Context, keyIndex int, participantIdentity string) error
 }
 
-// E2EEKeyPollErrorEvent reports a non-fatal polling or key-rotation error while existing
-// installed keys remain active so the live RTC call is NEVER dropped.
-type E2EEKeyPollErrorEvent struct {
-	Err                  *onesay.APIError
-	RetainedExistingKeys bool
-}
-
-// E2EEPollerStats captures concurrency-safe runtime counters from E2EEKeyPoller.
-type E2EEPollerStats struct {
-	InstalledKeyCount   int
-	SuccessfulPolls     int
-	ConsecutiveFailures int
-	ActiveSenderEpoch   *int64
-	ActiveSenderKeyIdx  *int
-}
-
-// E2EEKeyPollerConfig configures opt-in E2EE media-key polling against
-// GET /v1/rtc/connections/{connection_id}/media-keys.
-type E2EEKeyPollerConfig struct {
+// MediaKeyControllerConfig configures a MediaKeyController for one selected-mode E2EE connection.
+type MediaKeyControllerConfig struct {
 	ConnectionID         string
+	RoomID               string
 	ConnectionGeneration int64
-	Control              ControlAPI
-	FetchKeys            func(ctx context.Context) (control.RTCMediaKeysResource, error)
-	Sink                 MediaKeySink
-	PollInterval         time.Duration
-	OnError              func(E2EEKeyPollErrorEvent)
-	// DeriveHKDF enables RFC 5869 HKDF-SHA256 subkey derivation prior to passing keys to Sink.
-	// When false (default), raw 32-byte keys are passed directly so stock LiveKit HKDF key providers derive them.
-	DeriveHKDF     bool
-	HKDFSalt       []byte
-	HKDFInfoPrefix string
-	Sleep          func(ctx context.Context, d time.Duration) error
-	Now            func() time.Time
+	// Control performs the getRTCMediaKeys read when Read is nil.
+	Control ControlAPI
+	// Read performs exactly one getRTCMediaKeys request and returns its resource.
+	Read func(ctx context.Context) (control.RTCMediaKeysResource, error)
+	Sink MediaKeySink
+	// LocalIdentity optionally returns this connection's LiveKit participant identity, or "" while it is
+	// unknown. It is used only to ignore notices about the local publisher on subscribe-only
+	// connections, is never called with the controller's lock held, and must not block.
+	LocalIdentity func() string
+	// Failed is called once per failure episode (a non-retryable error or exhausted backoff).
+	// Installed keys stay installed and the Room is never disconnected.
+	Failed func(err *onesay.APIError)
+	// AfterFunc runs f once after d on another goroutine and returns a function that cancels it,
+	// like time.AfterFunc(d, f).Stop. It must never call f synchronously. Defaults to time.AfterFunc.
+	AfterFunc func(d time.Duration, f func()) (stop func() bool)
 }
 
-type installedKeyID struct {
-	identity string
-	epoch    int64
+type mediaKeyTrigger int
+
+const (
+	mediaKeyTriggerRefresh mediaKeyTrigger = iota
+	mediaKeyTriggerNotice
+	mediaKeyTriggerReconnected
+	mediaKeyTriggerSelfHeal
+	mediaKeyTriggerRetry
+)
+
+type mediaKeyFlight struct {
+	done       chan struct{}
+	background bool
+	trigger    mediaKeyTrigger
+	progressed bool
+	err        error
 }
 
-type validatedKeyEntry struct {
-	identity   string
-	epoch      int64
-	keyIndex   int
-	startsAt   time.Time
-	encodedKey string
+type plannedMediaKey struct {
+	identity      string
+	generation    bool
+	keyGeneration int64
+	epoch         int64
+	keyIndex      int
+	material      []byte
 }
 
-// E2EEKeyPoller polls GET /v1/rtc/connections/{id}/media-keys every 15 seconds (by default),
-// installs receiver keys before sender keys, stages future sender epochs without premature
-// activation, zeroizes temporary decoded key buffers, and retains active keys on transient HTTP/429 errors.
-type E2EEKeyPoller struct {
-	connectionID         string
-	connectionGeneration int64
-	fetchKeys            func(ctx context.Context) (control.RTCMediaKeysResource, error)
-	sink                 MediaKeySink
-	pollInterval         time.Duration
-	onError              func(E2EEKeyPollErrorEvent)
-	deriveHKDF           bool
-	hkdfSalt             []byte
-	hkdfInfoPrefix       string
-	sleep                func(ctx context.Context, d time.Duration) error
-	now                  func() time.Time
-	lifeCtx              context.Context
-	lifeCancel           context.CancelFunc
+// MediaKeyController installs selected-mode E2EE media keys into LiveKit through a MediaKeySink.
+//
+// Call Refresh once before connecting to LiveKit (a failure fails the join closed), then feed it the
+// LiveKit Room events: OnRotationNotice for server-origin data on E2EEMediaKeyRotationTopic,
+// OnEncryptionError, OnTrackSubscribed, OnReconnected, and Dispose when the Room disconnects.
+// It never reads the media keys on a timer.
+type MediaKeyController struct {
+	connectionID  string
+	roomID        string
+	generation    int64
+	read          func(ctx context.Context) (control.RTCMediaKeysResource, error)
+	sink          MediaKeySink
+	localIdentity func() string
+	failed        func(err *onesay.APIError)
+	afterFunc     func(d time.Duration, f func()) (stop func() bool)
+	lifeCtx       context.Context
+	lifeCancel    context.CancelFunc
 
-	mu                     sync.Mutex
-	stopped                bool
-	running                bool
-	installedKeys          map[installedKeyID]struct{}
-	consecutiveFailures    int
-	successfulPolls        int
-	activeSenderEpoch      *int64
-	activeSenderKeyIndex   *int
-	pollCancel             context.CancelFunc
-	activationCancel       context.CancelFunc
-	pendingActivationEpoch *int64
-	wg                     sync.WaitGroup
+	mu                   sync.Mutex
+	installedGenerations map[string]int64
+	installedEpochs      map[string]map[int64]struct{}
+	knownPeers           map[string]struct{}
+	pendingTargets       map[string]int64
+	pendingGeneral       bool
+	inflight             *mediaKeyFlight
+	lastFlight           *mediaKeyFlight
+	observedResponse     bool
+	hasLocalSender       bool
+	disposed             bool
+	reported             bool
+	consecutiveFailures  int
+	noProgressRetries    int
+	retryStop            func() bool
+	retrySeq             uint64
+	activeSenderKeyIndex int
+	hasActiveSenderIndex bool
 }
 
-// NewE2EEKeyPoller constructs an opt-in E2EEKeyPoller.
-func NewE2EEKeyPoller(cfg E2EEKeyPollerConfig) (*E2EEKeyPoller, error) {
+// NewMediaKeyController constructs a MediaKeyController. It performs no request until Refresh.
+func NewMediaKeyController(cfg MediaKeyControllerConfig) (*MediaKeyController, error) {
 	if cfg.ConnectionID == "" {
 		return nil, onesay.NewInvalidInputError("connectionID must not be empty")
+	}
+	if cfg.RoomID == "" {
+		return nil, onesay.NewInvalidInputError("roomID must not be empty")
 	}
 	if cfg.Sink == nil {
 		return nil, onesay.NewInvalidInputError("E2EE media key sink must not be nil")
 	}
-	fetchFn := cfg.FetchKeys
-	if fetchFn == nil {
+	readFn := cfg.Read
+	if readFn == nil {
 		if cfg.Control == nil {
-			return nil, onesay.NewInvalidInputError("either Control or FetchKeys must be provided")
+			return nil, onesay.NewInvalidInputError("either Control or Read must be provided")
 		}
 		ctrl := cfg.Control
 		connID := cfg.ConnectionID
-		fetchFn = func(ctx context.Context) (control.RTCMediaKeysResource, error) {
+		readFn = func(ctx context.Context) (control.RTCMediaKeysResource, error) {
 			resp, err := ctrl.GetRTCMediaKeys(ctx, connID)
 			if err != nil {
 				return control.RTCMediaKeysResource{}, err
@@ -176,483 +225,782 @@ func NewE2EEKeyPoller(cfg E2EEKeyPollerConfig) (*E2EEKeyPoller, error) {
 			return resp.Data, nil
 		}
 	}
-
-	interval := cfg.PollInterval
-	if interval <= 0 {
-		interval = DefaultE2EEPollInterval
+	after := cfg.AfterFunc
+	if after == nil {
+		after = defaultMediaKeyAfterFunc
 	}
-	if interval < minE2EEPollInterval {
-		interval = minE2EEPollInterval
-	}
-	sleepFn := cfg.Sleep
-	if sleepFn == nil {
-		sleepFn = defaultContextSleep
-	}
-	nowFn := cfg.Now
-	if nowFn == nil {
-		nowFn = func() time.Time { return time.Now().UTC() }
-	}
-	saltCopy := make([]byte, len(cfg.HKDFSalt))
-	copy(saltCopy, cfg.HKDFSalt)
 	lifeCtx, lifeCancel := context.WithCancel(context.Background())
-
-	return &E2EEKeyPoller{
+	return &MediaKeyController{
 		connectionID:         cfg.ConnectionID,
-		connectionGeneration: cfg.ConnectionGeneration,
-		fetchKeys:            fetchFn,
+		roomID:               cfg.RoomID,
+		generation:           cfg.ConnectionGeneration,
+		read:                 readFn,
 		sink:                 cfg.Sink,
-		pollInterval:         interval,
-		onError:              cfg.OnError,
-		deriveHKDF:           cfg.DeriveHKDF,
-		hkdfSalt:             saltCopy,
-		hkdfInfoPrefix:       cfg.HKDFInfoPrefix,
-		sleep:                sleepFn,
-		now:                  nowFn,
+		localIdentity:        cfg.LocalIdentity,
+		failed:               cfg.Failed,
+		afterFunc:            after,
 		lifeCtx:              lifeCtx,
 		lifeCancel:           lifeCancel,
-		installedKeys:        make(map[installedKeyID]struct{}),
+		installedGenerations: make(map[string]int64),
+		installedEpochs:      make(map[string]map[int64]struct{}),
+		knownPeers:           make(map[string]struct{}),
+		pendingTargets:       make(map[string]int64),
 	}, nil
 }
 
-// Stats returns a concurrency-safe snapshot of poller counters and active sender epoch state.
-func (p *E2EEKeyPoller) Stats() E2EEPollerStats {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	stats := E2EEPollerStats{
-		InstalledKeyCount:   len(p.installedKeys),
-		SuccessfulPolls:     p.successfulPolls,
-		ConsecutiveFailures: p.consecutiveFailures,
-	}
-	if p.activeSenderEpoch != nil {
-		ep := *p.activeSenderEpoch
-		stats.ActiveSenderEpoch = &ep
-	}
-	if p.activeSenderKeyIndex != nil {
-		idx := *p.activeSenderKeyIndex
-		stats.ActiveSenderKeyIdx = &idx
-	}
-	return stats
-}
-
-// RefreshOnce executes a single media-key fetch and installs any newly issued sender/receiver keys.
-// On error, retains all previously installed keys, emits E2EEKeyPollErrorEvent, and returns false.
-func (p *E2EEKeyPoller) RefreshOnce(ctx context.Context) bool {
+// Refresh reads the media keys once (sharing a read already in flight) and installs every new key.
+// It returns the read or validation error; call it before the LiveKit connect and fail the join on
+// error. ctx bounds only the wait: the shared read runs until it finishes or Dispose is called.
+func (c *MediaKeyController) Refresh(ctx context.Context) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	p.mu.Lock()
-	if p.stopped {
-		p.mu.Unlock()
-		return false
+	c.mu.Lock()
+	if c.disposed {
+		c.mu.Unlock()
+		return mediaKeyError("RTC media keys are closed.")
 	}
-	p.mu.Unlock()
-
-	res, err := p.fetchKeys(ctx)
-	if err != nil {
-		p.recordFailure(err)
-		return false
+	f := c.inflight
+	if f == nil {
+		f = c.startFlightLocked(false, mediaKeyTriggerRefresh)
 	}
-	if err := p.applyResource(ctx, res); err != nil {
-		p.recordFailure(err)
-		return false
+	c.mu.Unlock()
+	select {
+	case <-f.done:
+		return f.err
+	case <-ctx.Done():
+		return onesay.NewCancelledError(ctx.Err())
 	}
-
-	p.mu.Lock()
-	if !p.stopped {
-		p.consecutiveFailures = 0
-		p.successfulPolls++
-	}
-	p.mu.Unlock()
-	return true
 }
 
-// Start launches background polling at PollInterval (default 15s).
-func (p *E2EEKeyPoller) Start(ctx context.Context, immediateRefresh bool) {
-	if ctx == nil {
-		ctx = context.Background()
-	}
-	p.mu.Lock()
-	if p.stopped || p.running {
-		p.mu.Unlock()
+// OnRotationNotice handles the payload of a server-origin LiveKit data packet on
+// E2EEMediaKeyRotationTopic (see IsServerMediaKeyRotationNotice). Invalid or already-satisfied
+// notices are ignored without any request.
+func (c *MediaKeyController) OnRotationNotice(payload []byte) {
+	notice, ok := parseMediaKeyRotationNotice(payload, c.roomID)
+	if !ok {
 		return
 	}
-	pollCtx, cancel := context.WithCancel(ctx)
-	p.pollCancel = cancel
-	p.running = true
-	p.wg.Add(1)
-	p.mu.Unlock()
-
-	go func() {
-		defer p.wg.Done()
-		if immediateRefresh {
-			p.RefreshOnce(pollCtx)
-		}
-		for {
-			if err := p.sleep(pollCtx, p.pollInterval); err != nil {
-				return
-			}
-			p.mu.Lock()
-			stopped := p.stopped
-			p.mu.Unlock()
-			if stopped || pollCtx.Err() != nil {
-				return
-			}
-			p.RefreshOnce(pollCtx)
-		}
-	}()
-}
-
-// Stop stops background polling, cancels pending sender epoch activations, and waits for goroutines to exit.
-func (p *E2EEKeyPoller) Stop() {
-	p.mu.Lock()
-	p.stopped = true
-	pollCancel := p.pollCancel
-	p.pollCancel = nil
-	actCancel := p.activationCancel
-	p.activationCancel = nil
-	p.pendingActivationEpoch = nil
-	p.activeSenderEpoch = nil
-	p.activeSenderKeyIndex = nil
-	clear(p.installedKeys)
-	p.mu.Unlock()
-
-	if pollCancel != nil {
-		pollCancel()
-	}
-	if actCancel != nil {
-		actCancel()
-	}
-	if p.lifeCancel != nil {
-		p.lifeCancel()
-	}
-	p.wg.Wait()
-}
-
-func (p *E2EEKeyPoller) recordFailure(err error) {
-	p.mu.Lock()
-	if p.stopped {
-		p.mu.Unlock()
+	c.mu.Lock()
+	subscribeOnly := c.observedResponse && !c.hasLocalSender
+	c.mu.Unlock()
+	if subscribeOnly && c.localIdentityValue() == notice.publisherIdentity {
 		return
 	}
-	p.consecutiveFailures++
-	cb := p.onError
-	p.mu.Unlock()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.disposed {
+		return
+	}
+	if installed, ok := c.installedGenerations[notice.publisherIdentity]; ok && installed >= notice.keyGeneration {
+		return
+	}
+	c.consecutiveFailures = 0
+	c.noProgressRetries = 0
+	c.reported = false
+	c.clearRetryLocked()
+	c.triggerBackgroundLocked(mediaKeyTriggerNotice, notice.publisherIdentity, notice.keyGeneration, true)
+}
 
-	if cb != nil {
-		var apiErr *onesay.APIError
-		if !errors.As(err, &apiErr) {
-			apiErr = onesay.NewNetworkError("E2EE media key refresh failed: "+err.Error(), true, err)
+// OnEncryptionError starts bounded self-healing after a LiveKit frame decryption or encryption
+// failure. participantIdentity may be empty when unknown.
+func (c *MediaKeyController) OnEncryptionError(participantIdentity string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.scheduleSelfHealLocked()
+}
+
+// OnTrackSubscribed starts bounded self-healing when a track is subscribed from a publisher whose
+// key has not been installed.
+func (c *MediaKeyController) OnTrackSubscribed(publisherIdentity string) {
+	if !isMediaKeyIdentity(publisherIdentity) {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.disposed {
+		return
+	}
+	if _, known := c.knownPeers[publisherIdentity]; known {
+		return
+	}
+	c.scheduleSelfHealLocked()
+}
+
+// OnReconnected reads the media keys again after LiveKit reports the Room reconnected.
+func (c *MediaKeyController) OnReconnected() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.disposed {
+		return
+	}
+	c.consecutiveFailures = 0
+	c.noProgressRetries = 0
+	c.reported = false
+	c.clearRetryLocked()
+	c.triggerBackgroundLocked(mediaKeyTriggerReconnected, "", 0, false)
+}
+
+// Dispose stops the controller: pending work and retries are cancelled and a read in flight is
+// abandoned. Installed LiveKit keys are left to the Room's own lifetime.
+func (c *MediaKeyController) Dispose() {
+	c.mu.Lock()
+	c.disposed = true
+	c.clearPendingLocked()
+	c.clearRetryLocked()
+	clear(c.installedGenerations)
+	clear(c.installedEpochs)
+	clear(c.knownPeers)
+	c.hasActiveSenderIndex = false
+	c.mu.Unlock()
+	c.lifeCancel()
+}
+
+// ActiveSenderKeyIndex returns the key index last activated for the local sender.
+func (c *MediaKeyController) ActiveSenderKeyIndex() (int, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.activeSenderKeyIndex, c.hasActiveSenderIndex
+}
+
+// IsServerMediaKeyRotationNotice reports whether a received LiveKit data packet may carry a media-key
+// rotation notice: sent by the LiveKit server (no sender participant identity), reliable, on topic
+// E2EEMediaKeyRotationTopic, with a 1..512-byte payload. A packet published by any participant
+// always carries that participant's identity and is rejected.
+func IsServerMediaKeyRotationNotice(senderIdentity string, reliable bool, topic string, payload []byte) bool {
+	return senderIdentity == "" &&
+		reliable &&
+		topic == E2EEMediaKeyRotationTopic &&
+		len(payload) >= 1 &&
+		len(payload) <= E2EEMediaKeyMaxNoticeBytes
+}
+
+func (c *MediaKeyController) localIdentityValue() string {
+	if c.localIdentity == nil {
+		return ""
+	}
+	return c.localIdentity()
+}
+
+func (c *MediaKeyController) startFlightLocked(background bool, trigger mediaKeyTrigger) *mediaKeyFlight {
+	f := &mediaKeyFlight{done: make(chan struct{}), background: background, trigger: trigger}
+	c.inflight = f
+	c.lastFlight = f
+	go c.runFlight(c.lifeCtx, f)
+	return f
+}
+
+func (c *MediaKeyController) runFlight(ctx context.Context, f *mediaKeyFlight) {
+	f.progressed, f.err = c.refreshOnce(ctx)
+	c.mu.Lock()
+	needLocal := c.observedResponse && !c.hasLocalSender && len(c.pendingTargets) > 0
+	c.mu.Unlock()
+	local := ""
+	if needLocal {
+		local = c.localIdentityValue()
+	}
+	c.mu.Lock()
+	if c.inflight == f {
+		c.inflight = nil
+	}
+	report := c.finishFlightLocked(f, local)
+	c.mu.Unlock()
+	if report != nil {
+		report()
+	}
+	close(f.done)
+}
+
+func (c *MediaKeyController) finishFlightLocked(f *mediaKeyFlight, local string) func() {
+	if c.disposed {
+		return nil
+	}
+	if f.err != nil {
+		if !f.background {
+			return nil
 		}
-		cb(E2EEKeyPollErrorEvent{
-			Err:                  apiErr,
-			RetainedExistingKeys: true,
-		})
+		c.clearPendingLocked()
+		if isNonRetryableMediaKeyError(f.err) {
+			return c.reportFailureLocked(f.err)
+		}
+		c.consecutiveFailures++
+		if c.consecutiveFailures <= E2EEMediaKeyMaxRetries {
+			c.scheduleBackoffLocked(mediaKeyTriggerRetry, c.consecutiveFailures-1)
+			return nil
+		}
+		return c.reportFailureLocked(f.err)
+	}
+	c.consecutiveFailures = 0
+	if f.progressed {
+		c.noProgressRetries = 0
+		c.reported = false
+		c.clearRetryLocked()
+	} else if f.background && f.trigger == mediaKeyTriggerSelfHeal {
+		c.noProgressRetries++
+	}
+	if c.hasPendingWorkLocked(local) {
+		c.clearPendingLocked()
+		if !f.background || f.progressed || c.noProgressRetries < E2EEMediaKeyMaxRetries {
+			c.triggerBackgroundLocked(mediaKeyTriggerNotice, "", 0, false)
+		}
+	}
+	return nil
+}
+
+func (c *MediaKeyController) triggerBackgroundLocked(trigger mediaKeyTrigger, identity string, keyGeneration int64, hasTarget bool) {
+	if c.disposed {
+		return
+	}
+	if c.inflight != nil {
+		if hasTarget {
+			if prev, ok := c.pendingTargets[identity]; !ok || keyGeneration > prev {
+				c.pendingTargets[identity] = keyGeneration
+			}
+		} else {
+			c.pendingGeneral = true
+		}
+		return
+	}
+	c.startFlightLocked(true, trigger)
+}
+
+func (c *MediaKeyController) scheduleBackoffLocked(trigger mediaKeyTrigger, attempt int) {
+	if c.disposed || c.retryStop != nil {
+		return
+	}
+	idx := min(max(0, attempt), len(mediaKeyBackoff)-1)
+	c.retrySeq++
+	seq := c.retrySeq
+	c.retryStop = c.afterFunc(mediaKeyBackoff[idx], func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		if c.retrySeq != seq || c.retryStop == nil {
+			return
+		}
+		c.retryStop = nil
+		c.triggerBackgroundLocked(trigger, "", 0, false)
+	})
+}
+
+func (c *MediaKeyController) scheduleSelfHealLocked() {
+	if c.disposed {
+		return
+	}
+	if c.inflight != nil {
+		if c.noProgressRetries < E2EEMediaKeyMaxRetries && c.consecutiveFailures < E2EEMediaKeyMaxRetries {
+			c.pendingGeneral = true
+		}
+		return
+	}
+	if c.retryStop != nil {
+		return
+	}
+	if c.noProgressRetries >= E2EEMediaKeyMaxRetries || c.consecutiveFailures >= E2EEMediaKeyMaxRetries {
+		return
+	}
+	if c.noProgressRetries == 0 && c.consecutiveFailures == 0 {
+		c.triggerBackgroundLocked(mediaKeyTriggerSelfHeal, "", 0, false)
+		return
+	}
+	c.scheduleBackoffLocked(mediaKeyTriggerSelfHeal, max(c.noProgressRetries, c.consecutiveFailures)-1)
+}
+
+func (c *MediaKeyController) clearRetryLocked() {
+	if c.retryStop != nil {
+		c.retryStop()
+		c.retryStop = nil
+		c.retrySeq++
 	}
 }
 
-func (p *E2EEKeyPoller) applyResource(ctx context.Context, res control.RTCMediaKeysResource) error {
-	if res.ConnectionID != p.connectionID ||
-		res.ConnectionGeneration != p.connectionGeneration ||
-		res.MediaEncryption != "e2ee" {
-		return onesay.NewResponseInvalidError(
-			"RTC media key response does not match the active E2EE connection",
-			0, "", "sdk.rtc_encryption",
-		)
-	}
+func (c *MediaKeyController) clearPendingLocked() {
+	c.pendingGeneral = false
+	clear(c.pendingTargets)
+}
 
-	// Validate all receiver and sender entries up front before mutating keyring.
-	validatedReceivers := make([]validatedKeyEntry, 0)
-	for _, recv := range res.Receivers {
-		entries, err := validateMediaKeyEntries(recv.Keys, recv.PublisherIdentity)
-		if err != nil {
-			return err
+func (c *MediaKeyController) hasPendingWorkLocked(local string) bool {
+	pruneLocal := c.observedResponse && !c.hasLocalSender && local != ""
+	for identity, target := range c.pendingTargets {
+		if pruneLocal && identity == local {
+			delete(c.pendingTargets, identity)
+			continue
 		}
-		validatedReceivers = append(validatedReceivers, entries...)
-	}
-
-	var validatedSender []validatedKeyEntry
-	if res.Sender != nil {
-		entries, err := validateMediaKeyEntries(res.Sender.Keys, res.Sender.PublisherIdentity)
-		if err != nil {
-			return err
-		}
-		sort.Slice(entries, func(i, j int) bool { return entries[i].epoch < entries[j].epoch })
-		validatedSender = entries
-	}
-
-	// 1. Install receiver keys first so decryption is ready before any sender rotation.
-	for _, entry := range validatedReceivers {
-		if err := p.installIfNeeded(ctx, entry); err != nil {
-			return err
+		if installed, ok := c.installedGenerations[identity]; ok && installed >= target {
+			delete(c.pendingTargets, identity)
 		}
 	}
+	return c.pendingGeneral || len(c.pendingTargets) > 0
+}
 
-	if len(validatedSender) == 0 {
+func (c *MediaKeyController) reportFailureLocked(err error) func() {
+	if c.reported || c.disposed {
 		return nil
 	}
-
-	// 2. Stage all sender keys in the 16-slot keyring.
-	for _, entry := range validatedSender {
-		if err := p.installIfNeeded(ctx, entry); err != nil {
-			return err
-		}
-	}
-
-	currentTime := p.now()
-	var latestEligible *validatedKeyEntry
-	for i := range validatedSender {
-		if !validatedSender[i].startsAt.After(currentTime) {
-			latestEligible = &validatedSender[i]
-		}
-	}
-
-	p.mu.Lock()
-	if p.stopped {
-		p.mu.Unlock()
+	c.reported = true
+	if c.failed == nil {
 		return nil
 	}
-	var chosenActive *validatedKeyEntry
-	if latestEligible != nil {
-		chosenActive = latestEligible
-	} else if p.activeSenderEpoch == nil {
-		// Clock-skew fallback on initial bootstrap: activate earliest staged epoch so local media can send.
-		chosenActive = &validatedSender[0]
-	}
-	shouldActivate := chosenActive != nil && (p.activeSenderEpoch == nil || chosenActive.epoch > *p.activeSenderEpoch)
-	p.mu.Unlock()
+	cb := c.failed
+	apiErr := asMediaKeyAPIError(err)
+	return func() { cb(apiErr) }
+}
 
-	if shouldActivate {
-		if err := p.sink.ActivateSenderKeyIndex(ctx, chosenActive.keyIndex, chosenActive.identity); err != nil {
-			return err
+func (c *MediaKeyController) isDisposed() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.disposed
+}
+
+func (c *MediaKeyController) isInstalledLocked(key plannedMediaKey) bool {
+	if key.generation {
+		installed, ok := c.installedGenerations[key.identity]
+		return ok && installed >= key.keyGeneration
+	}
+	_, ok := c.installedEpochs[key.identity][key.epoch]
+	return ok
+}
+
+func (c *MediaKeyController) recordInstalledLocked(key plannedMediaKey, receiver bool) {
+	if key.generation {
+		if prev, ok := c.installedGenerations[key.identity]; !ok || key.keyGeneration > prev {
+			c.installedGenerations[key.identity] = key.keyGeneration
 		}
-		p.mu.Lock()
-		if !p.stopped && (p.activeSenderEpoch == nil || chosenActive.epoch > *p.activeSenderEpoch) {
-			ep := chosenActive.epoch
-			idx := chosenActive.keyIndex
-			p.activeSenderEpoch = &ep
-			p.activeSenderKeyIndex = &idx
-		}
-		p.mu.Unlock()
-	}
-
-	p.mu.Lock()
-	var currentEpoch int64
-	hasActiveEpoch := p.activeSenderEpoch != nil
-	if hasActiveEpoch {
-		currentEpoch = *p.activeSenderEpoch
-	}
-	p.mu.Unlock()
-
-	var nextFuture *validatedKeyEntry
-	for i := range validatedSender {
-		entry := &validatedSender[i]
-		if entry.startsAt.After(currentTime) && (!hasActiveEpoch || entry.epoch > currentEpoch) {
-			nextFuture = entry
-			break
-		}
-	}
-
-	if nextFuture != nil {
-		p.scheduleSenderActivation(*nextFuture, currentTime)
 	} else {
-		p.cancelPendingActivation()
-	}
-	return nil
-}
-
-func (p *E2EEKeyPoller) scheduleSenderActivation(nextEntry validatedKeyEntry, currentTime time.Time) {
-	rotationDelay := nextEntry.startsAt.Sub(currentTime)
-	if rotationDelay < 0 {
-		rotationDelay = 0
-	}
-	// If the next epoch starts more than an hour in the future, defer scheduling to subsequent
-	// periodic polls rather than clamping the timer and prematurely activating early.
-	if rotationDelay > time.Hour {
-		p.cancelPendingActivation()
-		return
-	}
-
-	p.mu.Lock()
-	if p.stopped {
-		p.mu.Unlock()
-		return
-	}
-	if p.pendingActivationEpoch != nil && *p.pendingActivationEpoch == nextEntry.epoch && p.activationCancel != nil {
-		p.mu.Unlock()
-		return
-	}
-	prevCancel := p.activationCancel
-	ep := nextEntry.epoch
-	p.pendingActivationEpoch = &ep
-	// Bind scheduled activation to the poller's lifecycle context (cancelled on Stop()),
-	// never to a short-lived RefreshOnce(reqCtx) caller context.
-	actCtx, cancel := context.WithCancel(p.lifeCtx)
-	p.activationCancel = cancel
-	p.wg.Add(1)
-	p.mu.Unlock()
-
-	if prevCancel != nil {
-		prevCancel()
-	}
-
-	go func() {
-		defer p.wg.Done()
-		defer cancel()
-		if rotationDelay > 0 {
-			if err := p.sleep(actCtx, rotationDelay); err != nil {
-				return
+		epochs := c.installedEpochs[key.identity]
+		if epochs == nil {
+			epochs = make(map[int64]struct{})
+			c.installedEpochs[key.identity] = epochs
+		}
+		epochs[key.epoch] = struct{}{}
+		// Bounded bookkeeping: keep at most the 16 ring slots of epochs per identity.
+		for len(epochs) > E2EEKeyringSize {
+			first := true
+			var smallest int64
+			for epoch := range epochs {
+				if first || epoch < smallest {
+					smallest = epoch
+					first = false
+				}
 			}
+			delete(epochs, smallest)
 		}
-		p.activateScheduledSenderKey(actCtx, nextEntry)
+	}
+	if receiver {
+		c.knownPeers[key.identity] = struct{}{}
+	}
+}
+
+// refreshOnce performs one read and installs receivers first, then the local sender, then sets the
+// sender's active key index. It reports whether a new key was installed.
+func (c *MediaKeyController) refreshOnce(ctx context.Context) (bool, error) {
+	value, err := c.read(ctx)
+	if err != nil {
+		return false, err
+	}
+	if c.isDisposed() {
+		return false, nil
+	}
+	issuedAt, issuedOK := parseMediaKeyTimeMillis(value.IssuedAt)
+	if value.ConnectionID != c.connectionID || value.ConnectionGeneration != c.generation ||
+		value.MediaEncryption != "e2ee" || !issuedOK ||
+		value.Receivers == nil || len(value.Receivers) > E2EEMediaKeyMaxReceivers {
+		return false, mediaKeyError("RTC media key response is invalid.")
+	}
+	generationMode := value.KeyModel != nil && *value.KeyModel == mediaKeyModelGeneration
+	if !generationMode && value.KeyModel != nil {
+		return false, mediaKeyError("RTC media key response is invalid.")
+	}
+
+	receivers, sender, all, err := planMediaKeys(value, generationMode, issuedAt)
+	if err != nil {
+		return false, err
+	}
+	defer func() {
+		for _, key := range all {
+			clear(key.material)
+		}
 	}()
-}
 
-func (p *E2EEKeyPoller) cancelPendingActivation() {
-	p.mu.Lock()
-	prev := p.activationCancel
-	p.activationCancel = nil
-	p.pendingActivationEpoch = nil
-	p.mu.Unlock()
-	if prev != nil {
-		prev()
-	}
-}
-
-func (p *E2EEKeyPoller) activateScheduledSenderKey(ctx context.Context, entry validatedKeyEntry) {
-	p.mu.Lock()
-	if p.stopped {
-		p.mu.Unlock()
-		return
-	}
-	if _, ok := p.installedKeys[installedKeyID{identity: entry.identity, epoch: entry.epoch}]; !ok {
-		p.mu.Unlock()
-		return
-	}
-	if p.activeSenderEpoch != nil && entry.epoch <= *p.activeSenderEpoch {
-		p.mu.Unlock()
-		return
-	}
-	p.mu.Unlock()
-
-	if err := p.sink.ActivateSenderKeyIndex(ctx, entry.keyIndex, entry.identity); err != nil {
-		p.recordFailure(onesay.NewResponseInvalidError(
-			fmt.Sprintf("failed to activate scheduled E2EE sender key index %d: %v", entry.keyIndex, err),
-			0, "", "sdk.rtc_encryption",
-		))
-		return
+	progressed := false
+	installedReceivers := 0
+	for _, key := range receivers {
+		c.mu.Lock()
+		if c.disposed {
+			c.mu.Unlock()
+			clear(key.material)
+			continue
+		}
+		if c.isInstalledLocked(key) {
+			c.knownPeers[key.identity] = struct{}{}
+			c.mu.Unlock()
+			clear(key.material)
+			continue
+		}
+		c.mu.Unlock()
+		if err := c.sink.InstallMediaKey(ctx, key.material, key.identity, key.keyIndex); err != nil {
+			return false, mediaKeySinkError(err)
+		}
+		c.mu.Lock()
+		if !c.disposed {
+			c.recordInstalledLocked(key, true)
+		}
+		c.mu.Unlock()
+		installedReceivers++
+		progressed = true
 	}
 
-	p.mu.Lock()
-	if !p.stopped && (p.activeSenderEpoch == nil || entry.epoch > *p.activeSenderEpoch) {
-		ep := entry.epoch
-		idx := entry.keyIndex
-		p.activeSenderEpoch = &ep
-		p.activeSenderKeyIndex = &idx
-		if p.pendingActivationEpoch != nil && *p.pendingActivationEpoch == entry.epoch {
-			p.pendingActivationEpoch = nil
-			p.activationCancel = nil
+	c.mu.Lock()
+	c.observedResponse = true
+	c.hasLocalSender = len(sender) > 0
+	c.mu.Unlock()
+	installedAny := installedReceivers > 0
+	installedSender := make([]plannedMediaKey, 0, len(sender))
+	for _, key := range sender {
+		c.mu.Lock()
+		if c.disposed {
+			c.mu.Unlock()
+			clear(key.material)
+			continue
+		}
+		fresh := !c.isInstalledLocked(key)
+		c.mu.Unlock()
+		if !fresh && !installedAny {
+			clear(key.material)
+			continue
+		}
+		if err := c.sink.InstallMediaKey(ctx, key.material, key.identity, key.keyIndex); err != nil {
+			return false, mediaKeySinkError(err)
+		}
+		installedAny = true
+		installedSender = append(installedSender, key)
+		if fresh {
+			progressed = true
 		}
 	}
-	p.mu.Unlock()
+
+	// Native LiveKit SDKs keep the sender's active key index apart from key installation, so the
+	// index of the last installed sender key is activated once, after every key is in place. The
+	// sender's keys count as installed only after activation returns, so a refresh after a failed
+	// activation installs and activates them again.
+	if len(installedSender) > 0 && !c.isDisposed() {
+		lastSender := installedSender[len(installedSender)-1]
+		if err := c.sink.ActivateSenderKeyIndex(ctx, lastSender.keyIndex, lastSender.identity); err != nil {
+			return false, mediaKeySinkError(err)
+		}
+		c.mu.Lock()
+		if !c.disposed {
+			for _, key := range installedSender {
+				c.recordInstalledLocked(key, false)
+			}
+			c.activeSenderKeyIndex = lastSender.keyIndex
+			c.hasActiveSenderIndex = true
+		}
+		c.mu.Unlock()
+	}
+	return progressed, nil
 }
 
-func (p *E2EEKeyPoller) installIfNeeded(ctx context.Context, entry validatedKeyEntry) error {
-	keyID := installedKeyID{identity: entry.identity, epoch: entry.epoch}
-	p.mu.Lock()
-	if p.stopped {
-		p.mu.Unlock()
-		return nil
-	}
-	if _, exists := p.installedKeys[keyID]; exists {
-		p.mu.Unlock()
-		return nil
-	}
-	p.mu.Unlock()
-
-	rawKey, err := base64.StdEncoding.DecodeString(entry.encodedKey)
-	if err != nil || len(rawKey) != E2EEMediaKeyByteLength {
-		clear(rawKey)
-		return onesay.NewResponseInvalidError("RTC media key material must decode to 32 bytes", 0, "", "sdk.rtc_encryption")
-	}
-	defer clear(rawKey)
-
-	keyToInstall := rawKey
-	var derivedKey []byte
-	if p.deriveHKDF {
-		info := fmt.Sprintf("%s%s:%d", p.hkdfInfoPrefix, entry.identity, entry.epoch)
-		derivedKey, err = DeriveHKDFSHA256(rawKey, p.hkdfSalt, []byte(info), E2EEMediaKeyByteLength)
+// planMediaKeys validates the whole response and decodes every key before anything is installed.
+// Any validation error zeroes every decoded key.
+func planMediaKeys(value control.RTCMediaKeysResource, generationMode bool, issuedAt int64) (receivers, sender, all []plannedMediaKey, err error) {
+	defer func() {
 		if err != nil {
-			return err
+			for _, key := range all {
+				clear(key.material)
+			}
+			receivers, sender, all = nil, nil, nil
 		}
-		defer clear(derivedKey)
-		keyToInstall = derivedKey
+	}()
+	seen := make(map[string]struct{}, len(value.Receivers))
+	if generationMode {
+		for _, receiver := range value.Receivers {
+			if _, dup := seen[receiver.PublisherIdentity]; dup {
+				return receivers, sender, all, mediaKeyError("RTC media key response contains duplicate receiver identities.")
+			}
+			seen[receiver.PublisherIdentity] = struct{}{}
+			key, planErr := planGenerationMediaKey(receiver.PublisherIdentity, receiver.CurrentKey)
+			if planErr != nil {
+				return receivers, sender, all, planErr
+			}
+			all = append(all, key)
+			receivers = append(receivers, key)
+		}
+		if value.Sender != nil {
+			if _, dup := seen[value.Sender.PublisherIdentity]; dup {
+				return receivers, sender, all, mediaKeyError("RTC media key response sender collides with receiver.")
+			}
+			key, planErr := planGenerationMediaKey(value.Sender.PublisherIdentity, value.Sender.CurrentKey)
+			if planErr != nil {
+				return receivers, sender, all, planErr
+			}
+			all = append(all, key)
+			sender = []plannedMediaKey{key}
+		}
+		return receivers, sender, all, nil
 	}
 
-	// Pass an isolated defensive copy so the sink cannot alias our zeroized scratch slice.
-	sinkCopy := make([]byte, len(keyToInstall))
-	copy(sinkCopy, keyToInstall)
-	defer clear(sinkCopy)
-
-	if err := p.sink.InstallMediaKey(ctx, sinkCopy, entry.identity, entry.keyIndex); err != nil {
-		return err
+	var until int64
+	untilOK := false
+	if value.ExpiresAt != nil {
+		until, untilOK = parseMediaKeyTimeMillis(*value.ExpiresAt)
 	}
-
-	p.mu.Lock()
-	if !p.stopped {
-		p.installedKeys[keyID] = struct{}{}
+	if !untilOK || until <= issuedAt || until-issuedAt > 2*mediaKeyLegacyEpochMs {
+		return receivers, sender, all, mediaKeyError("RTC media key response is invalid.")
 	}
-	p.mu.Unlock()
-	return nil
+	for _, receiver := range value.Receivers {
+		if _, dup := seen[receiver.PublisherIdentity]; dup {
+			return receivers, sender, all, mediaKeyError("RTC media key response contains duplicate receiver identities.")
+		}
+		seen[receiver.PublisherIdentity] = struct{}{}
+		keys, planErr := planLegacyMediaKeys(receiver.PublisherIdentity, receiver.Keys, issuedAt, until)
+		if planErr != nil {
+			return receivers, sender, all, planErr
+		}
+		all = append(all, keys...)
+		receivers = append(receivers, keys...)
+	}
+	if value.Sender != nil {
+		if _, dup := seen[value.Sender.PublisherIdentity]; dup {
+			return receivers, sender, all, mediaKeyError("RTC media key response sender collides with receiver.")
+		}
+		keys, planErr := planLegacyMediaKeys(value.Sender.PublisherIdentity, value.Sender.Keys, issuedAt, until)
+		if planErr != nil {
+			return receivers, sender, all, planErr
+		}
+		all = append(all, keys...)
+		// Install the current sender epoch LAST so it ends as the active sender key.
+		sender = make([]plannedMediaKey, len(keys))
+		for i, key := range keys {
+			sender[len(keys)-1-i] = key
+		}
+	}
+	return receivers, sender, all, nil
 }
 
-func validateMediaKeyEntries(entries []control.RTCMediaKeyEntry, identity string) ([]validatedKeyEntry, error) {
-	if identity == "" {
-		return nil, onesay.NewResponseInvalidError("RTC media key publisher identity must not be empty", 0, "", "sdk.rtc_encryption")
+func planGenerationMediaKey(identity string, current *control.RTCMediaKeyGeneration) (plannedMediaKey, error) {
+	if !isMediaKeyIdentity(identity) || current == nil {
+		return plannedMediaKey{}, mediaKeyError("RTC media key response is invalid.")
 	}
-	out := make([]validatedKeyEntry, 0, len(entries))
-	for _, entry := range entries {
-		if entry.Epoch < 0 {
-			return nil, onesay.NewResponseInvalidError("RTC media key epoch must be non-negative", 0, "", "sdk.rtc_encryption")
+	if current.KeyGeneration < 0 || current.KeyGeneration > mediaKeyMaxSafeInteger ||
+		int64(current.KeyIndex) != current.KeyGeneration%E2EEKeyringSize {
+		return plannedMediaKey{}, mediaKeyError("RTC media key response is invalid.")
+	}
+	material := decodeMediaKey(current.Key)
+	if material == nil {
+		return plannedMediaKey{}, mediaKeyError("RTC media key response is invalid.")
+	}
+	return plannedMediaKey{
+		identity:      identity,
+		generation:    true,
+		keyGeneration: current.KeyGeneration,
+		keyIndex:      current.KeyIndex,
+		material:      material,
+	}, nil
+}
+
+func planLegacyMediaKeys(identity string, keys []control.RTCMediaKeyEntry, issuedAt, until int64) ([]plannedMediaKey, error) {
+	if !isMediaKeyIdentity(identity) || len(keys) < 1 || len(keys) > 2 {
+		return nil, mediaKeyError("RTC media key response is invalid.")
+	}
+	current := floorDivInt64(issuedAt, mediaKeyLegacyEpochMs)
+	out := make([]plannedMediaKey, 0, len(keys))
+	for position, key := range keys {
+		startsAt, startsOK := parseMediaKeyTimeMillis(key.StartsAt)
+		endsAt, endsOK := parseMediaKeyTimeMillis(key.EndsAt)
+		material := decodeMediaKey(key.Key)
+		if key.Epoch < -mediaKeyMaxSafeInteger || key.Epoch > mediaKeyMaxSafeInteger ||
+			key.Epoch != current+int64(position) ||
+			int64(key.KeyIndex) != key.Epoch%E2EEKeyringSize ||
+			!startsOK || startsAt != key.Epoch*mediaKeyLegacyEpochMs ||
+			!endsOK || endsAt != startsAt+mediaKeyLegacyEpochMs ||
+			startsAt >= until || material == nil {
+			clear(material)
+			for _, prev := range out {
+				clear(prev.material)
+			}
+			return nil, mediaKeyError("RTC media key response is invalid.")
 		}
-		if entry.KeyIndex < 0 || entry.KeyIndex >= E2EEKeyringSize {
-			return nil, onesay.NewResponseInvalidError("RTC media key index is outside 0..15", 0, "", "sdk.rtc_encryption")
-		}
-		expectedIdx := int(entry.Epoch % E2EEKeyringSize)
-		if entry.KeyIndex != expectedIdx {
-			return nil, onesay.NewResponseInvalidError("RTC media key index does not match epoch % 16", 0, "", "sdk.rtc_encryption")
-		}
-		startsAt, err := parseISO8601(entry.StartsAt)
-		if err != nil {
-			return nil, onesay.NewResponseInvalidError("RTC media key starts_at is not valid RFC3339", 0, "", "sdk.rtc_encryption")
-		}
-		endsAt, err := parseISO8601(entry.EndsAt)
-		if err != nil || !endsAt.After(startsAt) {
-			return nil, onesay.NewResponseInvalidError("RTC media key ends_at must be valid RFC3339 after starts_at", 0, "", "sdk.rtc_encryption")
-		}
-		decoded, err := base64.StdEncoding.DecodeString(entry.Key)
-		n := len(decoded)
-		clear(decoded)
-		if err != nil || n != E2EEMediaKeyByteLength {
-			return nil, onesay.NewResponseInvalidError("RTC media key material must decode to 32 bytes", 0, "", "sdk.rtc_encryption")
-		}
-		out = append(out, validatedKeyEntry{
-			identity:   identity,
-			epoch:      entry.Epoch,
-			keyIndex:   entry.KeyIndex,
-			startsAt:   startsAt,
-			encodedKey: entry.Key,
+		out = append(out, plannedMediaKey{
+			identity: identity,
+			epoch:    key.Epoch,
+			keyIndex: key.KeyIndex,
+			material: material,
 		})
 	}
 	return out, nil
 }
 
-func parseISO8601(raw string) (time.Time, error) {
-	if t, err := time.Parse(time.RFC3339Nano, raw); err == nil {
-		return t.UTC(), nil
+type mediaKeyRotationNotice struct {
+	publisherIdentity string
+	keyGeneration     int64
+}
+
+// parseMediaKeyRotationNotice accepts exactly
+// {"v":1,"room_id":...,"publisher_identity":...,"key_generation":...,"reason":...}
+// with no duplicate, missing or extra key and no trailing content.
+func parseMediaKeyRotationNotice(payload []byte, roomID string) (mediaKeyRotationNotice, bool) {
+	var none mediaKeyRotationNotice
+	if len(payload) == 0 || len(payload) > E2EEMediaKeyMaxNoticeBytes || !utf8.Valid(payload) {
+		return none, false
 	}
-	t, err := time.Parse(time.RFC3339, raw)
+	dec := json.NewDecoder(bytes.NewReader(payload))
+	dec.UseNumber()
+	if tok, err := dec.Token(); err != nil || tok != json.Delim('{') {
+		return none, false
+	}
+	seen := make(map[string]struct{}, 5)
+	var (
+		version   json.Number
+		room      string
+		identity  string
+		keyGenRaw json.Number
+		reason    string
+	)
+	for dec.More() {
+		keyTok, err := dec.Token()
+		if err != nil {
+			return none, false
+		}
+		key, ok := keyTok.(string)
+		if !ok {
+			return none, false
+		}
+		if _, dup := seen[key]; dup {
+			return none, false
+		}
+		seen[key] = struct{}{}
+		valueTok, err := dec.Token()
+		if err != nil {
+			return none, false
+		}
+		switch key {
+		case "v":
+			version, ok = valueTok.(json.Number)
+		case "room_id":
+			room, ok = valueTok.(string)
+		case "publisher_identity":
+			identity, ok = valueTok.(string)
+		case "key_generation":
+			keyGenRaw, ok = valueTok.(json.Number)
+		case "reason":
+			reason, ok = valueTok.(string)
+		default:
+			ok = false
+		}
+		if !ok {
+			return none, false
+		}
+	}
+	if tok, err := dec.Token(); err != nil || tok != json.Delim('}') {
+		return none, false
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return none, false
+	}
+	if len(seen) != 5 || version.String() != "1" || room != roomID || !isMediaKeyIdentity(identity) {
+		return none, false
+	}
+	keyGeneration, ok := parseMediaKeyNoticeInteger(keyGenRaw)
+	if !ok {
+		return none, false
+	}
+	switch reason {
+	case "member_revoked", "permission_downgraded", "publisher_joined":
+	default:
+		return none, false
+	}
+	return mediaKeyRotationNotice{publisherIdentity: identity, keyGeneration: keyGeneration}, true
+}
+
+// parseMediaKeyNoticeInteger accepts only a plain non-negative integer literal up to 2^53-1.
+func parseMediaKeyNoticeInteger(raw json.Number) (int64, bool) {
+	text := raw.String()
+	if text == "" || len(text) > 16 || (len(text) > 1 && text[0] == '0') {
+		return 0, false
+	}
+	for i := 0; i < len(text); i++ {
+		if text[i] < '0' || text[i] > '9' {
+			return 0, false
+		}
+	}
+	value, err := strconv.ParseInt(text, 10, 64)
+	if err != nil || value > mediaKeyMaxSafeInteger {
+		return 0, false
+	}
+	return value, true
+}
+
+func isMediaKeyIdentity(identity string) bool {
+	if len(identity) != 32 {
+		return false
+	}
+	for i := 0; i < len(identity); i++ {
+		ch := identity[i]
+		if (ch < '0' || ch > '9') && (ch < 'a' || ch > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+func decodeMediaKey(value string) []byte {
+	if len(value) != 44 {
+		return nil
+	}
+	raw, err := base64.StdEncoding.DecodeString(value)
+	if err != nil || len(raw) != E2EEMediaKeyByteLength {
+		clear(raw)
+		return nil
+	}
+	return raw
+}
+
+// parseMediaKeyTimeMillis parses an RFC 3339 server timestamp. It is never compared with a local clock.
+func parseMediaKeyTimeMillis(raw string) (int64, bool) {
+	parsed, err := time.Parse(time.RFC3339, raw)
 	if err != nil {
-		return time.Time{}, err
+		return 0, false
 	}
-	return t.UTC(), nil
+	return parsed.UnixMilli(), true
+}
+
+func floorDivInt64(a, b int64) int64 {
+	q := a / b
+	if (a%b != 0) && ((a < 0) != (b < 0)) {
+		q--
+	}
+	return q
+}
+
+func mediaKeyError(message string) *onesay.APIError {
+	return &onesay.APIError{
+		Code:      control.ErrorCodeResourceStateInvalid,
+		RawCode:   string(control.ErrorCodeResourceStateInvalid),
+		Type:      "sdk.rtc_encryption",
+		Message:   message,
+		Retryable: false,
+	}
+}
+
+func mediaKeySinkError(err error) error {
+	var apiErr *onesay.APIError
+	if errors.As(err, &apiErr) {
+		return err
+	}
+	wrapped := mediaKeyError("RTC media keys could not be installed.")
+	wrapped.Cause = err
+	return wrapped
+}
+
+func asMediaKeyAPIError(err error) *onesay.APIError {
+	var apiErr *onesay.APIError
+	if errors.As(err, &apiErr) {
+		return apiErr
+	}
+	return mediaKeyError("RTC media keys could not be refreshed.")
+}
+
+func isNonRetryableMediaKeyError(err error) bool {
+	var apiErr *onesay.APIError
+	return errors.As(err, &apiErr) && !apiErr.Retryable
 }

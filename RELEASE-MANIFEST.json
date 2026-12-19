@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "onesay-go-sdk",
-  "version": "v0.2.0",
+  "version": "v0.2.1",
   "files": [
     {
       "path": ".gitattributes",
@@ -10,13 +10,13 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 2982,
-      "sha256": "e9201536d9b53fd9c81e8207dcd00f7507760924b660c15e0a071193d17951bf"
+      "bytes": 5429,
+      "sha256": "fc7732a8f52375224aee5b8c7a69a0cccc4e4928606389a4b29c82692d6a7c9a"
     },
     {
       "path": "CHANGELOG.zh-CN.md",
-      "bytes": 2861,
-      "sha256": "540cf45ea5f9ff8081745093b7fa15c46616382a228664a0d68d3e81a12cd4e4"
+      "bytes": 5239,
+      "sha256": "c44fb01f06e4d574af7792e3fa8b95f8f1ddcff29e085440598646983cecad12"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -40,13 +40,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 9033,
-      "sha256": "2cdfce7d9697f346945456fee17c6d6f59cdb5a0280604c3e5fb9ef6720c578a"
+      "bytes": 9326,
+      "sha256": "5781d3da83c34f3394fb7f55dcdd254629bae440850e5c4485293dd109131e9e"
     },
     {
       "path": "README.zh-CN.md",
-      "bytes": 8817,
-      "sha256": "7f09c892e0bb6d72477a3096a8b1ef6fd69e72f9a209dc4fa0fa2e6c81c78422"
+      "bytes": 9118,
+      "sha256": "fdbd47fab992f6d6df301692afa987befc88e14d703c3099c715c719cfd75331"
     },
     {
       "path": "SECURITY.md",
@@ -100,13 +100,13 @@
     },
     {
       "path": "control/generated_models.go",
-      "bytes": 22788,
-      "sha256": "905dd4ab0200e9867e03a637c33d2982e0041018f399a257584fe085bcc3b4df"
+      "bytes": 22950,
+      "sha256": "519f52b7344fbae27b71305cb57edbc0af33eea312b74049e2b0fefade430d02"
     },
     {
       "path": "control/generated_spec.go",
-      "bytes": 162219,
-      "sha256": "29d98c055a60f1d4f9a6db4e419f58b515b6024958f2f4421d848ecb84f0099e"
+      "bytes": 164040,
+      "sha256": "e3ec0f4f1504829a0425f8a0c2b233c762c593647317ae86e553cf5936537a83"
     },
     {
       "path": "control_test.go",
@@ -115,18 +115,18 @@
     },
     {
       "path": "doc.go",
-      "bytes": 1313,
-      "sha256": "50fe68c86138ae4b0f90980193984a4b3c258200677d355e9d45b9ac4ed168fb"
+      "bytes": 1350,
+      "sha256": "ddca8b37ec502c33a693a9c11f7e55f14565beb4be921f99b7cb428fb4764492"
     },
     {
       "path": "docs/QUICKSTART.md",
-      "bytes": 5986,
-      "sha256": "6c7b9615ac313a51562d8af1b4001a4ef3b73b8d71953cbb20c0eb0b65724e28"
+      "bytes": 9327,
+      "sha256": "ae58f117a37357bfefe1ef8bf9466a3458843ba35c44366d5abec5fa53d57f75"
     },
     {
       "path": "docs/QUICKSTART.zh-CN.md",
-      "bytes": 5893,
-      "sha256": "6ce55cbcbd4ada5e10ef9042500ec392120094243629db4095dc6811dee37aaa"
+      "bytes": 9177,
+      "sha256": "35174b60a0723df7bbd06f13962be6df93b0dd28a92e6183e7666c0f4d83bf48"
     },
     {
       "path": "errors.go",
@@ -180,13 +180,43 @@
     },
     {
       "path": "rtc/e2ee.go",
-      "bytes": 19100,
-      "sha256": "79c1d8425e98d4f703e6fe23f451df6c2fa5151c2d74d658a22c20e0c654ed3a"
+      "bytes": 30897,
+      "sha256": "b365063fdb212298c3299cecd4e265f8136447928b505e49d5ffef88d1d50967"
+    },
+    {
+      "path": "rtc/e2ee_kdf_parity_test.go",
+      "bytes": 3275,
+      "sha256": "ddbd129e3819f9ed3daea78a4d97f5c5fff0aaa3f1261977bce653b0f728d389"
+    },
+    {
+      "path": "rtc/e2ee_test.go",
+      "bytes": 37447,
+      "sha256": "2d23723ec52b4f7f472418118dc78a689a333dfaa849559f218c809c70518f57"
+    },
+    {
+      "path": "rtc/export_test.go",
+      "bytes": 1107,
+      "sha256": "8a66f272425784646ade97a610ccc4656ae4c6c3da3507c888b8a612ece907dd"
     },
     {
       "path": "rtc/livekit_bridge.go",
       "bytes": 1477,
       "sha256": "6129e63b02d49d5c60e69ed1c2ddb365667cb114231efefa0aa124190526bf49"
+    },
+    {
+      "path": "rtc/livekit_kdf_parity_test.go",
+      "bytes": 715,
+      "sha256": "bebf527bb6cc0e4bf4f55f1ce5dacbf30795b1350958af8bec6090b0dbb36b0f"
+    },
+    {
+      "path": "rtc/livekit_media_keys.go",
+      "bytes": 8974,
+      "sha256": "890c9691e1b7006db26b4c1dbdc5d2e55bebbece787381ccd8ac7685ab78900b"
+    },
+    {
+      "path": "rtc/livekit_media_keys_test.go",
+      "bytes": 12138,
+      "sha256": "07de1387db334c6a1acee43a6ed7e482159c690aaffb17138e4e0dd764e946f0"
     },
     {
       "path": "rtc/livekit_sdk_bridge.go",
@@ -195,8 +225,8 @@
     },
     {
       "path": "rtc/rtc_test.go",
-      "bytes": 31269,
-      "sha256": "2ad2a3773368f365d033aaa4992970c55abdea382929dc9847fe4f5ce23a028d"
+      "bytes": 23272,
+      "sha256": "7e6fe225a8a94e3c74c420ba02faf96ba7f9ca90e4bc212982d5ef86fa4efea7"
     },
     {
       "path": "rtc/token_source.go",

@@ -2,7 +2,7 @@
 
 [English](QUICKSTART.md) | [简体中文](QUICKSTART.zh-CN.md)
 
-Use the OneSay Go SDK (`github.com/OneSay-AI/onesay-go-sdk`) to call OneSay Control APIs from Go backends or companion clients, connect unmodified upstream LiveKit rooms (`github.com/livekit/server-sdk-go/v2`), track visitor content consent, poll optional E2EE media keys, pair RFC 8628 hardware devices, and verify inbound Standard Webhooks.
+Use the OneSay Go SDK (`github.com/OneSay-AI/onesay-go-sdk`) to call OneSay Control APIs from Go backends or companion clients, connect unmodified upstream LiveKit rooms (`github.com/livekit/server-sdk-go/v2`), track visitor content consent, install optional end-to-end encrypted media keys, pair RFC 8628 hardware devices, and verify inbound Standard Webhooks.
 
 ## Prerequisites
 
@@ -15,7 +15,7 @@ Use the OneSay Go SDK (`github.com/OneSay-AI/onesay-go-sdk`) to call OneSay Cont
 ## 1. Install the module
 
 ```bash
-go get github.com/OneSay-AI/onesay-go-sdk@v0.2.0
+go get github.com/OneSay-AI/onesay-go-sdk@v0.2.1
 ```
 
 To connect directly to LiveKit WebRTC rooms, also add the unmodified upstream LiveKit Go SDK:
@@ -85,6 +85,62 @@ mat, err := ts.Fetch(ctx)
 ```
 
 `rtc.TokenSource` automatically polls HTTP `202` room-preparation responses with bounded `:ready-<n>` idempotency keys (clamped to 5 s per wait).
+
+### End-to-end encrypted media (optional)
+
+Admit the connection with `MediaEncryption: "e2ee"` in `rtc.AuthenticatedConfig`, then read its media keys before connecting to LiveKit. With `-tags livekit`, `rtc.LiveKitMediaKeySink` keeps one upstream `e2ee.ExternalKeyProvider` per participant identity (`livekit` is `github.com/livekit/protocol/livekit`, `webrtc` is `github.com/pion/webrtc/v4`):
+
+```go
+sink := rtc.NewLiveKitMediaKeySink()
+admission := ts.LastAdmission()
+keys, err := rtc.NewMediaKeyController(rtc.MediaKeyControllerConfig{
+	ConnectionID:         admission.ConnectionID,
+	RoomID:               admission.RoomID,
+	ConnectionGeneration: admission.ConnectionGeneration,
+	Control:              srvClient,
+	Sink:                 sink,
+	Failed: func(err *onesay.APIError) {
+		log.Printf("media key refresh failed: %v", err)
+	},
+})
+if err != nil {
+	return err
+}
+defer keys.Dispose()
+
+// A media-key failure fails the join closed.
+if err := keys.Refresh(ctx); err != nil {
+	return err
+}
+
+room, err := lksdk.ConnectToRoomWithToken(mat.ServerURL, mat.ParticipantToken,
+	rtc.WrapMediaKeyRoomCallback(&lksdk.RoomCallback{}, keys))
+if err != nil {
+	return err
+}
+defer room.Disconnect()
+
+// Local tracks encrypt with the active sender key; subscribed tracks decrypt per publisher.
+encryptor, err := lksdk.NewFrameEncryptor(sink.KeyProvider(room.LocalParticipant.Identity()), lksdk.CodecOpus)
+if err != nil {
+	return err
+}
+track, err := lksdk.NewLocalSampleTrack(webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeOpus}, lksdk.WithFrameEncryptor(encryptor))
+if err != nil {
+	return err
+}
+_, err = room.LocalParticipant.PublishTrack(track, &lksdk.TrackPublicationOptions{
+	Source:     livekit.TrackSource_MICROPHONE,
+	Encryption: livekit.Encryption_GCM,
+})
+// For a subscribed track from participant rp:
+// lksdk.NewFrameDecryptor(sink.KeyProvider(rp.Identity()), lksdk.CodecOpus, room.SifTrailer())
+```
+
+- **Read at join, then only on events.** The keys are read once before the connect. After that they are read again only when the LiveKit server sends a rotation notice on the reserved data topic `onesay.e2ee.rotate` (packets published by participants are ignored), when the Room reconnects, or for bounded self-healing. There is no polling and no client-clock check.
+- **Self-healing.** A track subscribed from a publisher without an installed key heals on its own. Call `keys.OnEncryptionError(rp.Identity())` when `FrameDecryptor.DecryptFrame` or `e2ee.TrackDecryptor.ReadSample` returns a decryption error. A self-heal reads at once; when it brings no new key, the next attempts wait 1, 2, 4 and 8 seconds, and after five reads without a new key it stops.
+- **Failures never end the call.** A failed background read calls `Failed` once, keeps the installed keys and never disconnects the Room.
+- **Without `-tags livekit`.** Implement `rtc.MediaKeySink` over your LiveKit key provider and call `OnRotationNotice` (for packets accepted by `rtc.IsServerMediaKeyRotationNotice`), `OnTrackSubscribed`, `OnEncryptionError`, `OnReconnected` and `Dispose` from your Room events.
 
 ## 4. Observe visitor consent and end calls cleanly
 
@@ -164,6 +220,7 @@ devices, err := client.ListMyDevices(ctx, false)
 | --- | --- |
 | `sdk.forbidden_server_credential` | An `osp_*` server key was passed to `onesay.Client` — pass a short-lived user/device token to `Client`, or use `onesay.ServerClient` on trusted backend services |
 | `sdk.response_too_large` | Response exceeded the bounded byte cap (`1 MiB` Control / `64 KiB` RTC & Guest) |
+| `sdk.rtc_encryption` (`resource_state_invalid`) | The media-key response did not match the connection or carried no usable key, or the keys could not be installed. The join fails closed; check that the connection was admitted with `e2ee` |
 | `sdk.webhook_timestamp_out_of_range` | Inbound `webhook-timestamp` skew exceeded `Tolerance` — check host NTP sync or reject replayed deliveries |
 | `pairing_code_invalid` (400) or `pairing_session_expired` (410) | The 6-character Crockford Base32 pairing code is malformed or expired — restart pairing on the device |
 | `sdk.request_cancelled` after `ClearSecrets()` | Expected — create a fresh `rtc.TokenSource` for each new call |

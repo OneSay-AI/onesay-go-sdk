@@ -1,4 +1,4 @@
-// Code generated from OneSay canonical specs (SHA-256: 57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa). DO NOT EDIT.
+// Code generated from OneSay canonical specs (SHA-256: 9c61a10f7e416f55ba531180885985e4fa12a9cb907fe8fcde82a05b6931a778). DO NOT EDIT.
 
 package control
 
@@ -12,12 +12,12 @@ import (
 )
 
 const (
-	SpecSHA256               = "57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa"
+	SpecSHA256               = "9c61a10f7e416f55ba531180885985e4fa12a9cb907fe8fcde82a05b6931a778"
 	DefaultProductionBaseURL = "https://api.onesay.com"
 	CurrentContractProtocol  = 8
 	SDKContractProtocol      = 5
 	OperationCount           = 193
-	ErrorCodeCount           = 104
+	ErrorCodeCount           = 112
 	RegistryDigestHeader     = "OneSay-Registry-Digest"
 	IdempotencyKeyHeader     = "Idempotency-Key"
 	DelegationIDHeader       = "OneSay-Delegation-Id"
@@ -182,6 +182,7 @@ func LookupContractProtocolByDigest(digest string) (ContractProtocol, bool) {
 type ErrorCode string
 
 const (
+	ErrorCodeAclListFull                          ErrorCode = "acl_list_full"
 	ErrorCodeAgentBusy                            ErrorCode = "agent_busy"
 	ErrorCodeAgentControlTimeout                  ErrorCode = "agent_control_timeout"
 	ErrorCodeAgentControlUnsupported              ErrorCode = "agent_control_unsupported"
@@ -212,6 +213,7 @@ const (
 	ErrorCodeCapabilityRegistryMismatch           ErrorCode = "capability_registry_mismatch"
 	ErrorCodeCapabilityRevisionConflict           ErrorCode = "capability_revision_conflict"
 	ErrorCodeCapacityBusy                         ErrorCode = "capacity_busy"
+	ErrorCodeCapacityExceeded                     ErrorCode = "capacity_exceeded"
 	ErrorCodeCatalogDraftStale                    ErrorCode = "catalog_draft_stale"
 	ErrorCodeClientAudioCaptureFailed             ErrorCode = "client_audio_capture_failed"
 	ErrorCodeClientBufferOverflow                 ErrorCode = "client_buffer_overflow"
@@ -241,8 +243,12 @@ const (
 	ErrorCodeGrantMissing                         ErrorCode = "grant_missing"
 	ErrorCodeHeartbeatTimeout                     ErrorCode = "heartbeat_timeout"
 	ErrorCodeIdempotencyConflict                  ErrorCode = "idempotency_conflict"
+	ErrorCodeMemoryBackendUnavailable             ErrorCode = "memory_backend_unavailable"
+	ErrorCodeMemoryConfigInvalid                  ErrorCode = "memory_config_invalid"
+	ErrorCodeMemoryConfigUnsupported              ErrorCode = "memory_config_unsupported"
 	ErrorCodeMessageIDConflict                    ErrorCode = "message_id_conflict"
 	ErrorCodeMessageInvalid                       ErrorCode = "message_invalid"
+	ErrorCodeNoActiveTurn                         ErrorCode = "no_active_turn"
 	ErrorCodeNoSpeech                             ErrorCode = "no_speech"
 	ErrorCodeOauthClientNotAllowed                ErrorCode = "oauth_client_not_allowed"
 	ErrorCodeOauthResourceInvalid                 ErrorCode = "oauth_resource_invalid"
@@ -269,6 +275,7 @@ const (
 	ErrorCodeResourceStateInvalid                 ErrorCode = "resource_state_invalid"
 	ErrorCodeResumeStateExpired                   ErrorCode = "resume_state_expired"
 	ErrorCodeRoomClosed                           ErrorCode = "room_closed"
+	ErrorCodeSandboxNotConfigured                 ErrorCode = "sandbox_not_configured"
 	ErrorCodeSequenceGap                          ErrorCode = "sequence_gap"
 	ErrorCodeServiceUnavailable                   ErrorCode = "service_unavailable"
 	ErrorCodeSignalNotFound                       ErrorCode = "signal_not_found"
@@ -284,6 +291,7 @@ const (
 	ErrorCodeTokenAudienceInvalid                 ErrorCode = "token_audience_invalid"
 	ErrorCodeTokenExpired                         ErrorCode = "token_expired"
 	ErrorCodeTokenInvalid                         ErrorCode = "token_invalid"
+	ErrorCodeUnsupportedContent                   ErrorCode = "unsupported_content"
 	ErrorCodeUsagePipelineUnavailable             ErrorCode = "usage_pipeline_unavailable"
 	ErrorCodeVisitorBusy                          ErrorCode = "visitor_busy"
 )
@@ -297,6 +305,7 @@ type ErrorCodeMetadata struct {
 }
 
 var errorCodes = map[ErrorCode]ErrorCodeMetadata{
+	ErrorCodeAclListFull:                          {Code: ErrorCodeAclListFull, Category: "resource", HTTPStatus: 409, Retryable: false},
 	ErrorCodeAgentBusy:                            {Code: ErrorCodeAgentBusy, Category: "resource", HTTPStatus: 409, Retryable: true},
 	ErrorCodeAgentControlTimeout:                  {Code: ErrorCodeAgentControlTimeout, Category: "task_provider", HTTPStatus: 504, Retryable: true},
 	ErrorCodeAgentControlUnsupported:              {Code: ErrorCodeAgentControlUnsupported, Category: "resource", HTTPStatus: 409, Retryable: false},
@@ -327,6 +336,7 @@ var errorCodes = map[ErrorCode]ErrorCodeMetadata{
 	ErrorCodeCapabilityRegistryMismatch:           {Code: ErrorCodeCapabilityRegistryMismatch, Category: "protocol", HTTPStatus: 409, Retryable: false},
 	ErrorCodeCapabilityRevisionConflict:           {Code: ErrorCodeCapabilityRevisionConflict, Category: "resource", HTTPStatus: 409, Retryable: false},
 	ErrorCodeCapacityBusy:                         {Code: ErrorCodeCapacityBusy, Category: "quota_rate", HTTPStatus: 429, Retryable: true},
+	ErrorCodeCapacityExceeded:                     {Code: ErrorCodeCapacityExceeded, Category: "resource", HTTPStatus: 409, Retryable: false},
 	ErrorCodeCatalogDraftStale:                    {Code: ErrorCodeCatalogDraftStale, Category: "resource", HTTPStatus: 409, Retryable: false},
 	ErrorCodeClientAudioCaptureFailed:             {Code: ErrorCodeClientAudioCaptureFailed, Category: "client_esp32", HTTPStatus: 0, Retryable: true},
 	ErrorCodeClientBufferOverflow:                 {Code: ErrorCodeClientBufferOverflow, Category: "client_esp32", HTTPStatus: 0, Retryable: false},
@@ -356,8 +366,12 @@ var errorCodes = map[ErrorCode]ErrorCodeMetadata{
 	ErrorCodeGrantMissing:                         {Code: ErrorCodeGrantMissing, Category: "authorization", HTTPStatus: 403, Retryable: false},
 	ErrorCodeHeartbeatTimeout:                     {Code: ErrorCodeHeartbeatTimeout, Category: "protocol", HTTPStatus: 408, Retryable: true},
 	ErrorCodeIdempotencyConflict:                  {Code: ErrorCodeIdempotencyConflict, Category: "request", HTTPStatus: 409, Retryable: false},
+	ErrorCodeMemoryBackendUnavailable:             {Code: ErrorCodeMemoryBackendUnavailable, Category: "validation", HTTPStatus: 422, Retryable: false},
+	ErrorCodeMemoryConfigInvalid:                  {Code: ErrorCodeMemoryConfigInvalid, Category: "validation", HTTPStatus: 422, Retryable: false},
+	ErrorCodeMemoryConfigUnsupported:              {Code: ErrorCodeMemoryConfigUnsupported, Category: "validation", HTTPStatus: 422, Retryable: false},
 	ErrorCodeMessageIDConflict:                    {Code: ErrorCodeMessageIDConflict, Category: "protocol", HTTPStatus: 409, Retryable: false},
 	ErrorCodeMessageInvalid:                       {Code: ErrorCodeMessageInvalid, Category: "protocol", HTTPStatus: 400, Retryable: false},
+	ErrorCodeNoActiveTurn:                         {Code: ErrorCodeNoActiveTurn, Category: "resource", HTTPStatus: 409, Retryable: false},
 	ErrorCodeNoSpeech:                             {Code: ErrorCodeNoSpeech, Category: "task_provider", HTTPStatus: 422, Retryable: false},
 	ErrorCodeOauthClientNotAllowed:                {Code: ErrorCodeOauthClientNotAllowed, Category: "agent", HTTPStatus: 403, Retryable: false},
 	ErrorCodeOauthResourceInvalid:                 {Code: ErrorCodeOauthResourceInvalid, Category: "agent", HTTPStatus: 401, Retryable: false},
@@ -384,6 +398,7 @@ var errorCodes = map[ErrorCode]ErrorCodeMetadata{
 	ErrorCodeResourceStateInvalid:                 {Code: ErrorCodeResourceStateInvalid, Category: "resource", HTTPStatus: 409, Retryable: false},
 	ErrorCodeResumeStateExpired:                   {Code: ErrorCodeResumeStateExpired, Category: "protocol", HTTPStatus: 410, Retryable: false},
 	ErrorCodeRoomClosed:                           {Code: ErrorCodeRoomClosed, Category: "resource", HTTPStatus: 409, Retryable: false},
+	ErrorCodeSandboxNotConfigured:                 {Code: ErrorCodeSandboxNotConfigured, Category: "resource", HTTPStatus: 503, Retryable: false},
 	ErrorCodeSequenceGap:                          {Code: ErrorCodeSequenceGap, Category: "protocol", HTTPStatus: 409, Retryable: true},
 	ErrorCodeServiceUnavailable:                   {Code: ErrorCodeServiceUnavailable, Category: "resource", HTTPStatus: 503, Retryable: true},
 	ErrorCodeSignalNotFound:                       {Code: ErrorCodeSignalNotFound, Category: "resource", HTTPStatus: 404, Retryable: false},
@@ -399,6 +414,7 @@ var errorCodes = map[ErrorCode]ErrorCodeMetadata{
 	ErrorCodeTokenAudienceInvalid:                 {Code: ErrorCodeTokenAudienceInvalid, Category: "authentication", HTTPStatus: 401, Retryable: false},
 	ErrorCodeTokenExpired:                         {Code: ErrorCodeTokenExpired, Category: "authentication", HTTPStatus: 401, Retryable: false},
 	ErrorCodeTokenInvalid:                         {Code: ErrorCodeTokenInvalid, Category: "authentication", HTTPStatus: 401, Retryable: false},
+	ErrorCodeUnsupportedContent:                   {Code: ErrorCodeUnsupportedContent, Category: "request", HTTPStatus: 409, Retryable: false},
 	ErrorCodeUsagePipelineUnavailable:             {Code: ErrorCodeUsagePipelineUnavailable, Category: "quota_rate", HTTPStatus: 503, Retryable: true},
 	ErrorCodeVisitorBusy:                          {Code: ErrorCodeVisitorBusy, Category: "quota_rate", HTTPStatus: 429, Retryable: false},
 }
@@ -802,7 +818,7 @@ var operations = map[OperationID]OperationSpec{
 		HasRequestBody:       true,
 		PathParams:           nil,
 		QueryParams:          nil,
-		Summary:              "Claim a pending hardware device pairing session",
+		Summary:              "Claim a pending device pairing session",
 	},
 	OperationClearAgentDefinitionBrainSecret: {
 		ID:                   OperationClearAgentDefinitionBrainSecret,
@@ -1040,7 +1056,7 @@ var operations = map[OperationID]OperationSpec{
 		HasRequestBody:       true,
 		PathParams:           nil,
 		QueryParams:          nil,
-		Summary:              "Start a hardware device pairing session",
+		Summary:              "Start a device pairing session",
 	},
 	OperationCreateDeviceProvisioningSession: {
 		ID:                   OperationCreateDeviceProvisioningSession,
@@ -2355,7 +2371,7 @@ var operations = map[OperationID]OperationSpec{
 		IsDevicePrincipal:    false,
 		HasRequestBody:       false,
 		PathParams:           nil,
-		QueryParams:          []string{"cursor", "environment_id", "limit", "project_id"},
+		QueryParams:          []string{"agent_definition_id", "application_id", "cursor", "environment_id", "limit", "project_id", "scope_kind"},
 		Summary:              "List the caller's integration connections",
 	},
 	OperationListMerchantOrders: {
@@ -2650,7 +2666,7 @@ var operations = map[OperationID]OperationSpec{
 		HasRequestBody:       true,
 		PathParams:           nil,
 		QueryParams:          nil,
-		Summary:              "Poll a hardware device pairing session for one-shot credentials",
+		Summary:              "Poll a device pairing session for one-shot credentials",
 	},
 	OperationPublishCatalog: {
 		ID:                   OperationPublishCatalog,

@@ -5,7 +5,7 @@
 // Generated OpenAPI operation descriptors, error codes, environment constructors,
 // and request/response models live in subpackage github.com/OneSay-AI/onesay-go-sdk/control.
 // Pre-join LiveKit TokenSource composition, monotonic visitor consent tracking,
-// optional E2EE media-key polling, and post-disconnect diagnosis live in
+// optional E2EE media keys read at join and on server rotation notices, and post-disconnect diagnosis live in
 // github.com/OneSay-AI/onesay-go-sdk/rtc.
 package onesay
 

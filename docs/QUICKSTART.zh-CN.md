@@ -2,7 +2,7 @@
 
 [English](QUICKSTART.md) | [简体中文](QUICKSTART.zh-CN.md)
 
-使用OneSay Go SDK（`github.com/OneSay-AI/onesay-go-sdk`）在Go后端服务或伴侣客户端中调用OneSay中枢API、直连未修改上游LiveKit房间（`github.com/livekit/server-sdk-go/v2`）、跟踪访客内容同意、按需轮询E2EE媒体密钥、完成RFC 8628硬件配对并校验入站Standard Webhooks。
+使用OneSay Go SDK（`github.com/OneSay-AI/onesay-go-sdk`）在Go后端服务或伴侣客户端中调用OneSay中枢API、直连未修改上游LiveKit房间（`github.com/livekit/server-sdk-go/v2`）、跟踪访客内容同意、按需安装端到端加密媒体密钥、完成RFC 8628硬件配对并校验入站Standard Webhooks。
 
 ## 准备工作
 
@@ -15,7 +15,7 @@
 ## 1. 安装模块
 
 ```bash
-go get github.com/OneSay-AI/onesay-go-sdk@v0.2.0
+go get github.com/OneSay-AI/onesay-go-sdk@v0.2.1
 ```
 
 如需直连LiveKit WebRTC房间，请同时引入未修改上游LiveKit Go SDK：
@@ -85,6 +85,62 @@ mat, err := ts.Fetch(ctx)
 ```
 
 `rtc.TokenSource`会自动以有界`:ready-<n>`幂等键轮询HTTP `202`房间准备态响应（单次等待上限5秒）。
+
+### 端到端加密媒体（可选）
+
+在`rtc.AuthenticatedConfig`中设置`MediaEncryption: "e2ee"`完成准入，然后在连接LiveKit之前读取本连接的媒体密钥。使用`-tags livekit`时，`rtc.LiveKitMediaKeySink`为每个参与者身份维护一个上游`e2ee.ExternalKeyProvider`（下例中`livekit`指`github.com/livekit/protocol/livekit`，`webrtc`指`github.com/pion/webrtc/v4`）：
+
+```go
+sink := rtc.NewLiveKitMediaKeySink()
+admission := ts.LastAdmission()
+keys, err := rtc.NewMediaKeyController(rtc.MediaKeyControllerConfig{
+	ConnectionID:         admission.ConnectionID,
+	RoomID:               admission.RoomID,
+	ConnectionGeneration: admission.ConnectionGeneration,
+	Control:              srvClient,
+	Sink:                 sink,
+	Failed: func(err *onesay.APIError) {
+		log.Printf("media key refresh failed: %v", err)
+	},
+})
+if err != nil {
+	return err
+}
+defer keys.Dispose()
+
+// 媒体密钥读取或安装失败时，直接放弃加入。
+if err := keys.Refresh(ctx); err != nil {
+	return err
+}
+
+room, err := lksdk.ConnectToRoomWithToken(mat.ServerURL, mat.ParticipantToken,
+	rtc.WrapMediaKeyRoomCallback(&lksdk.RoomCallback{}, keys))
+if err != nil {
+	return err
+}
+defer room.Disconnect()
+
+// 本地轨道用当前发送方密钥加密；订阅的轨道按发布者分别解密。
+encryptor, err := lksdk.NewFrameEncryptor(sink.KeyProvider(room.LocalParticipant.Identity()), lksdk.CodecOpus)
+if err != nil {
+	return err
+}
+track, err := lksdk.NewLocalSampleTrack(webrtc.RTPCodecCapability{MimeType: webrtc.MimeTypeOpus}, lksdk.WithFrameEncryptor(encryptor))
+if err != nil {
+	return err
+}
+_, err = room.LocalParticipant.PublishTrack(track, &lksdk.TrackPublicationOptions{
+	Source:     livekit.TrackSource_MICROPHONE,
+	Encryption: livekit.Encryption_GCM,
+})
+// 订阅到参与者rp的轨道时：
+// lksdk.NewFrameDecryptor(sink.KeyProvider(rp.Identity()), lksdk.CodecOpus, room.SifTrailer())
+```
+
+- **加入时读取，之后只按事件读取。** 密钥在连接前读取一次。之后只在三种情况下重新读取：LiveKit服务端在保留数据主题`onesay.e2ee.rotate`上发来轮换通知（参与者自己发布的数据包一律忽略）、房间重连，或有限次自愈。不轮询，也不读本机时钟。
+- **自愈。** 订阅到尚未装好密钥的发布者的轨道时会自动自愈。`FrameDecryptor.DecryptFrame`或`e2ee.TrackDecryptor.ReadSample`返回解密错误时，调用`keys.OnEncryptionError(rp.Identity())`。自愈会立即读取一次；没有拿到新密钥时，之后的尝试依次等待1、2、4、8秒，连续五次读取都没有新密钥后停止。
+- **失败不会结束通话。** 后台读取失败时只调用一次`Failed`，已装的密钥保持不变，也不会断开房间。
+- **不使用`-tags livekit`时。** 基于自己的LiveKit密钥提供器实现`rtc.MediaKeySink`，并在房间事件中调用`OnRotationNotice`（只传入通过`rtc.IsServerMediaKeyRotationNotice`的数据包）、`OnTrackSubscribed`、`OnEncryptionError`、`OnReconnected`和`Dispose`。
 
 ## 4. 观察访客同意状态并干净结束通话
 
@@ -164,6 +220,7 @@ devices, err := client.ListMyDevices(ctx, false)
 | --- | --- |
 | `sdk.forbidden_server_credential` | 向`onesay.Client`传入了`osp_*`服务端密钥——公开客户端应传短期用户/设备令牌，受信任后端请改用`onesay.ServerClient` |
 | `sdk.response_too_large` | 响应体超过有界字节上限（中枢`1 MiB` / RTC与访客`64 KiB`） |
+| `sdk.rtc_encryption`（`resource_state_invalid`） | 媒体密钥响应与当前连接不符、没有可用的密钥，或密钥无法安装。此时不会加入房间；请确认该连接以`e2ee`方式准入 |
 | `sdk.webhook_timestamp_out_of_range` | 入站`webhook-timestamp`时间偏差超出`Tolerance`——检查服务器NTP校时或拒绝重放请求 |
 | `pairing_code_invalid`（400）或`pairing_session_expired`（410） | 6位Crockford Base32配对码格式无效或已过期——请在设备上重新发起配对 |
 | 调用`ClearSecrets()`后返回`sdk.request_cancelled` | 正常行为——每次新通话请创建新的`rtc.TokenSource` |

@@ -17,7 +17,7 @@ Add OneSay realtime voice, AI Agent calls, Control API management, RFC 8628 hard
 | LiveKit `TokenSource` composition | `rtc.TokenSource` and `rtc.ConnectWithTokenSource` (plus optional `-tags livekit` `rtc.ConnectToLiveKitRoom`) hand pre-join credentials straight to unmodified `lksdk.ConnectToRoomWithToken` without wrapping or hiding `*lksdk.Room` |
 | Pre-join admission modes | Guest call links (`POST /v1/agent-calls/join` with in-memory `rejoin_secret` rotation and `ClearSecrets`), authenticated Room admission (`POST /v1/rtc/connections` with HTTP 202 `:ready-<n>` retry), and device-initiated calls (`POST /v1/devices/{device_id}/agent-calls`) |
 | Visitor content consent | Concurrency-safe monotonic `(state, epoch)` `rtc.ConsentStateMachine` and non-intrusive `rtc.ConsentObserver` plus guest grant and withdraw helpers |
-| Opt-in E2EE media-key polling | `rtc.E2EEKeyPoller` polls `/media-keys` every 15 s with built-in RFC 5869 `DeriveHKDFSHA256`, receiver-first installation, future-epoch pre-loading, and transient HTTP/429 key retention |
+| End-to-end encrypted media (optional) | `rtc.MediaKeyController` reads the media keys once before the LiveKit connect (a failure fails the join) and again only on a LiveKit server rotation notice, a Room reconnect, or bounded self-healing; it never polls. With `-tags livekit`, `rtc.LiveKitMediaKeySink` installs the keys into upstream `e2ee.ExternalKeyProvider` key providers and `rtc.WrapMediaKeyRoomCallback` connects the Room events |
 | Standard Webhooks verification | Constant-time `hmac.Equal` HMAC-SHA256 verification (`onesay.VerifyWebhookSignature`, `onesay.ParseWebhookEvent`) with dual-secret rotation and configurable replay tolerance |
 | Hardware companion pairing | RFC 8628 QR URL parser with Crockford Base32 normalization (`onesay.ParsePairingQRURL`), `LookupDevicePairing`, `ClaimDevicePairing`, and `ListMyDevices` |
 
@@ -27,7 +27,7 @@ Add OneSay realtime voice, AI Agent calls, Control API management, RFC 8628 hard
 | --- | --- |
 | `github.com/OneSay-AI/onesay-go-sdk` (`package onesay`) | `Client`, `ServerClient`, bounded HTTP transport (`1 MiB` Control / `64 KiB` RTC & Guest), `APIError`, canonical JSON & Consent SHA-256 helpers, `Idempotency-Key` validation, RFC 8628 pairing helpers, and Standard Webhooks HMAC-SHA256 verification |
 | `github.com/OneSay-AI/onesay-go-sdk/control` (`package control`) | Deterministic OpenAPI-generated operation descriptors, `Environment` (`Production`, `Custom`), served contract protocol digests, canonical error codes, and typed request/response models |
-| `github.com/OneSay-AI/onesay-go-sdk/rtc` (`package rtc`) | `TokenSource`, `ConsentStateMachine`, `ConsentObserver`, `E2EEKeyPoller`, `FetchCallEndReason`, `ConnectWithTokenSource`, and optional `-tags livekit` `ConnectToLiveKitRoom` |
+| `github.com/OneSay-AI/onesay-go-sdk/rtc` (`package rtc`) | `TokenSource`, `ConsentStateMachine`, `ConsentObserver`, `MediaKeyController`, `FetchCallEndReason`, `ConnectWithTokenSource`, and optional `-tags livekit` `ConnectToLiveKitRoom`, `LiveKitMediaKeySink` and `WrapMediaKeyRoomCallback` |
 
 ## Requirements
 
@@ -38,7 +38,7 @@ Add OneSay realtime voice, AI Agent calls, Control API management, RFC 8628 hard
 ## Installation
 
 ```bash
-go get github.com/OneSay-AI/onesay-go-sdk@v0.2.0
+go get github.com/OneSay-AI/onesay-go-sdk@v0.2.1
 ```
 
 When connecting directly to LiveKit WebRTC rooms, also add the unmodified upstream LiveKit Go SDK to your application module:
@@ -135,7 +135,7 @@ Key notes:
 - **Server-authoritative JWT expiry:** The SDK never compares RTC JWT `exp` claims against the local wall clock, avoiding false failures under clock skew.
 - **Zero post-join renewal:** After connecting to LiveKit, no Control API renewal or local expiry timer runs.
 
-For a complete walkthrough covering backend `ServerClient`, authenticated Room admission, visitor content consent, E2EE key polling, and post-disconnect diagnostics, see the [Quickstart](docs/QUICKSTART.md).
+For a complete walkthrough covering backend `ServerClient`, authenticated Room admission, end-to-end encrypted media keys, visitor content consent, and post-disconnect diagnostics, see the [Quickstart](docs/QUICKSTART.md).
 
 ## Examples
 

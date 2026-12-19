@@ -2,12 +2,23 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md)
 
+## 0.2.1（预览版）
+
+### 变更
+
+- **E2EE媒体密钥改为按LiveKit事件读取，移除轮询器**。`rtc.MediaKeyController`取代`rtc.E2EEKeyPoller`及其15秒间隔、`Start`/`Stop`、按时间激活纪元、`Sleep`/`Now`钩子与`DeriveHKDF`选项。它在连接LiveKit前读取一次媒体密钥（`Refresh`，失败则不加入），之后只在服务端轮换通知（`OnRotationNotice`，只接受LiveKit服务端在主题`onesay.e2ee.rotate`上发送的数据，见`rtc.IsServerMediaKeyRotationNotice`）、`OnReconnected`或有限次自愈（`OnEncryptionError`、`OnTrackSubscribed`）时重新读取，重试分别在1、2、4、8、16秒后单次触发。不轮询，也不读本机时钟。使用`-tags livekit`时，`rtc.LiveKitMediaKeySink`把密钥装入上游`e2ee.ExternalKeyProvider`密钥提供器（用`lksdk.DeriveKeyFromBytes`派生），`rtc.WrapMediaKeyRoomCallback`接入`OnDataPacket`、`OnTrackSubscribed`、`OnReconnected`与`OnDisconnected`。`rtc.MediaKeySink`与`rtc.DeriveHKDFSHA256`保持不变。
+
+### 修复
+
+- **按轮次下发的媒体密钥现在会被安装**。接口协议7及以上时，服务为每个参与者返回`key_model: "generation"`和一个`current_key`，不带`keys`；SDK之前从这类响应中什么都没安装，却仍报告成功。`rtc.MediaKeyController`会安装每个`current_key`（先装接收方，再装本地发送方，最后激活发送方的`key_generation % 16`槽位）；条目缺少`current_key`、`key_index`不匹配、`key_model`未知或身份重复、冲突时一律拒绝加入。接口协议5、6的纪元响应照常可用。
+- **发送端在同一环形槽位换钥后，已有的帧加密器也会改用新密钥**。上游`server-sdk-go`按密钥索引缓存帧加密器的密码器，所以新的发送端密钥落在正在使用的槽位上时（例如从轮次2换到18，或轨道静音期间连续轮换16次），加密器仍用旧密钥加密，之后加入的参与者无法解密。现在`rtc.LiveKitMediaKeySink`把每个新的发送端密钥存到一个从未用过、低字节等于环形槽位的提供器索引：凡是在`sink.KeyProvider(...)`上用`lksdk.NewFrameEncryptor`创建的加密器，下一帧就用新密钥加密，而帧携带的密钥ID仍是环形槽位。因此`KeyProvider(localIdentity).CurrentKeyIndex()`等于环形槽位加256的整数倍。
+
 ## 0.2.0（预览版）
 
 ### 变更
 
 - **设备模式默认使用Agent预设`call`**。`rtc.DefaultDeviceAgentProfile`现为`call`，即所在环境的实时AI Agent，也是OneSay提供的唯一Agent预设。之前的默认值`voice.realtime.v1`不是Agent预设，所以这类通话不会有Agent加入。对于其他预设，服务会在创建任何内容之前拒绝，返回404 `resource_not_found`（`details.resource`为`agent_profile`）。
-- **生成的OpenAPI契约与模型更新至接口协议5–8**。重新生成`control/generated_spec.go`与`control/generated_models.go`，包含已提供服务的接口协议`[]int{5, 6, 7, 8}`、`getRTCMediaKeys`协议声明支持、已发布的Agent预设错误码与授权，以及基于代次的`RTCMediaKeysResource`（`KeyModel`、`CurrentKey`及指针型可选字段`ExpiresAt`、`PublicationID`）DTO更新。
+- **生成的OpenAPI契约与模型更新至接口协议5–8**。重新生成`control/generated_spec.go`与`control/generated_models.go`，包含已提供服务的接口协议`[]int{5, 6, 7, 8}`、`getRTCMediaKeys`协议声明支持、已发布的Agent预设错误码与授权，以及基于轮次的`RTCMediaKeysResource`（`KeyModel`、`CurrentKey`及指针型可选字段`ExpiresAt`、`PublicationID`）DTO更新。
 
 ## 0.1.0（预览版）
 

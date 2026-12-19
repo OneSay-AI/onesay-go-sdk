@@ -1,4 +1,4 @@
-// Code generated from OneSay canonical specs (SHA-256: 57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa). DO NOT EDIT.
+// Code generated from OneSay canonical specs (SHA-256: 9c61a10f7e416f55ba531180885985e4fa12a9cb907fe8fcde82a05b6931a778). DO NOT EDIT.
 
 package control
 
@@ -382,9 +382,10 @@ type DevicePairingStartRequest struct {
 	HardwareID      string  `json:"hardware_id"`
 	BoardFamily     string  `json:"board_family"`
 	Model           string  `json:"model"`
-	GatewayHost     string  `json:"gateway_host"`
+	GatewayHost     *string `json:"gateway_host,omitempty"`
 	FirmwareVersion *string `json:"firmware_version,omitempty"`
 	HardwareVariant *string `json:"hardware_variant,omitempty"`
+	ApplicationType *string `json:"application_type,omitempty"`
 }
 
 // DevicePairingSessionResource mirrors OpenAPI schema DevicePairingSessionResource.
@@ -443,6 +444,7 @@ type DevicePairingWorkspaceSummary struct {
 type DevicePairingLookupResource struct {
 	SessionID             string                          `json:"session_id"`
 	Status                string                          `json:"status"`
+	ApplicationType       *string                         `json:"application_type,omitempty"`
 	BoardFamily           string                          `json:"board_family"`
 	HardwareShortID       string                          `json:"hardware_short_id"`
 	Model                 string                          `json:"model"`

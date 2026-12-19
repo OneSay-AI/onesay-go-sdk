@@ -17,7 +17,7 @@
 | LiveKit `TokenSource`组合 | `rtc.TokenSource`与`rtc.ConnectWithTokenSource`（及可选`-tags livekit`下的`rtc.ConnectToLiveKitRoom`）将加入前凭据直接传入未修改上游`lksdk.ConnectToRoomWithToken`，不封装也不隐藏`*lksdk.Room` |
 | 三种加入前准入模式 | 支持访客通话链接（`POST /v1/agent-calls/join`，内置内存态`rejoin_secret`轮换与`ClearSecrets`清零）、已认证房间准入（`POST /v1/rtc/connections`，内置HTTP 202 `:ready-<n>`重试）以及设备发起通话（`POST /v1/devices/{device_id}/agent-calls`） |
 | 访客内容同意 | 并发安全的单调`(state, epoch)`状态机`rtc.ConsentStateMachine`、非侵入式`rtc.ConsentObserver`以及访客授予/撤回接口 |
-| 可选E2EE密钥轮询 | `rtc.E2EEKeyPoller`每15秒轮询`/media-keys`，内置RFC 5869 `DeriveHKDFSHA256`、接收方密钥优先安装、未来纪元暂存及瞬态HTTP/429保留当前密钥 |
+| 端到端加密媒体（可选） | `rtc.MediaKeyController`在连接LiveKit房间前读取一次媒体密钥（读取失败则不加入），之后只在LiveKit服务端发来轮换通知、房间重连或有限次自愈时重新读取，从不轮询。使用`-tags livekit`时，`rtc.LiveKitMediaKeySink`把密钥装入上游`e2ee.ExternalKeyProvider`密钥提供器，`rtc.WrapMediaKeyRoomCallback`负责接入房间事件 |
 | Standard Webhooks验签 | 基于恒定时间`hmac.Equal`的HMAC-SHA256验签（`onesay.VerifyWebhookSignature`、`onesay.ParseWebhookEvent`），支持双密钥轮换重叠与可配置时间防重放窗口 |
 | 硬件伴侣配对 | 提供RFC 8628二维码URL解析与Crockford Base32规范化（`onesay.ParsePairingQRURL`），支持`LookupDevicePairing`、`ClaimDevicePairing`与`ListMyDevices` |
 
@@ -27,7 +27,7 @@
 | --- | --- |
 | `github.com/OneSay-AI/onesay-go-sdk`（`package onesay`） | `Client`、`ServerClient`、有界HTTP传输（中枢`1 MiB` / RTC与访客`64 KiB`）、`APIError`、规范JSON与同意SHA-256工具、`Idempotency-Key`校验、RFC 8628配对工具及Standard Webhooks验签 |
 | `github.com/OneSay-AI/onesay-go-sdk/control`（`package control`） | 确定性OpenAPI生成的操作描述、`Environment`（`Production`、`Custom`）、协议摘要常量、标准错误码与强类型请求/响应结构体 |
-| `github.com/OneSay-AI/onesay-go-sdk/rtc`（`package rtc`） | `TokenSource`、`ConsentStateMachine`、`ConsentObserver`、`E2EEKeyPoller`、`FetchCallEndReason`、`ConnectWithTokenSource`，以及可选`-tags livekit`下的`ConnectToLiveKitRoom` |
+| `github.com/OneSay-AI/onesay-go-sdk/rtc`（`package rtc`） | `TokenSource`、`ConsentStateMachine`、`ConsentObserver`、`MediaKeyController`、`FetchCallEndReason`、`ConnectWithTokenSource`，以及可选`-tags livekit`下的`ConnectToLiveKitRoom`、`LiveKitMediaKeySink`与`WrapMediaKeyRoomCallback` |
 
 ## 环境要求
 
@@ -38,7 +38,7 @@
 ## 安装
 
 ```bash
-go get github.com/OneSay-AI/onesay-go-sdk@v0.2.0
+go get github.com/OneSay-AI/onesay-go-sdk@v0.2.1
 ```
 
 如需直接接入LiveKit WebRTC房间，请在你的应用模块中同时安装未修改的上游LiveKit Go SDK：
@@ -135,7 +135,7 @@ _, err = client.ClaimDevicePairing(ctx, control.DevicePairingConfirmRequest{
 - **服务端权威校验JWT过期：** SDK不在本地拿本机时钟校验RTC JWT `exp`，避免时钟偏差误拒。
 - **入房后零续期：** 加入LiveKit房间后不发起中枢续期调用，也不设本地过期定时器。
 
-包含后端`ServerClient`、已认证房间准入、访客内容同意、E2EE密钥轮询与断线诊断的完整步骤请阅读[快速入门](docs/QUICKSTART.zh-CN.md)。
+包含后端`ServerClient`、已认证房间准入、端到端加密媒体密钥、访客内容同意与断线诊断的完整步骤请阅读[快速入门](docs/QUICKSTART.zh-CN.md)。
 
 ## 示例
 
