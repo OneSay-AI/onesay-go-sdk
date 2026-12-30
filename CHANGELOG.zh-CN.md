@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md)
 
+## 0.2.2（预览版）
+
+### 变更
+
+- **生成的OpenAPI接口约定更新至已提供服务的接口约定协议5–11并校准`AdmitsRegistryDigest`**。重新生成`control/generated_spec.go`，`CurrentContractProtocol`更新为`11`，`ServedContractProtocols()`列出接口约定协议`5`至`11`及其固定摘要；`OperationGetDevice`（`GET /v1/devices/{device_id}`）与`OperationListDevices`（`GET /v1/devices`）的`AdmitsRegistryDigest`由`false`变为`true`（允许携带`OneSay-Registry-Digest`请求头以声明接口约定协议11获取`call_setup`/`last_firmware_update`），设备主身份操作`OperationGetOwnDeviceConfiguration`的`AdmitsRegistryDigest`修正为`false`。`SDKContractProtocol`仍为`5`，对外导出的操作数（`193`）与错误码数（`112`）保持不变。
+- **`control.DeviceSummary`新增可选字段`CallSetup`与`LastFirmwareUpdate`**。重新生成`control/generated_models.go`，补充可选的`map[string]json.RawMessage`类型字段`CallSetup`（`call_setup`）与`LastFirmwareUpdate`（`last_firmware_update`）。
+- **快速入门中的访客内容同意示例改为仅在访客按下时触发**。更新`docs/QUICKSTART.md`与`docs/QUICKSTART.zh-CN.md`，`GrantVisitorConsent`与`WithdrawVisitorConsent`仅在按键回调内发起单次请求，失败时不自动重试，并在请求成功前始终展示为未确认状态。
+- **没有变化**：所有手写`onesay`与`rtc` Go API、`TokenSource`、`ConsentStateMachine`、`MediaKeyController`及`-tags livekit`桥接均保持不变。
+
 ## 0.2.1（预览版）
 
 ### 变更

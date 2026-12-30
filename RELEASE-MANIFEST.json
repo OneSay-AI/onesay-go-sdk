@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "onesay-go-sdk",
-  "version": "v0.2.1",
+  "version": "v0.2.2",
   "files": [
     {
       "path": ".gitattributes",
@@ -10,13 +10,13 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 5429,
-      "sha256": "fc7732a8f52375224aee5b8c7a69a0cccc4e4928606389a4b29c82692d6a7c9a"
+      "bytes": 6993,
+      "sha256": "3ab744c076f71a7a2825273a5eb8ee4fc89c4ca1a2a9e0de657b393435a259e1"
     },
     {
       "path": "CHANGELOG.zh-CN.md",
-      "bytes": 5239,
-      "sha256": "c44fb01f06e4d574af7792e3fa8b95f8f1ddcff29e085440598646983cecad12"
+      "bytes": 6789,
+      "sha256": "1d05ff27c146466362b90292d91218651381c3be52b975e4572003314ecd865e"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -41,12 +41,12 @@
     {
       "path": "README.md",
       "bytes": 9326,
-      "sha256": "5781d3da83c34f3394fb7f55dcdd254629bae440850e5c4485293dd109131e9e"
+      "sha256": "ae90fe3c06fc68da38c65f27911cf94d7b479d82b13e63164db41f3903b13227"
     },
     {
       "path": "README.zh-CN.md",
       "bytes": 9118,
-      "sha256": "fdbd47fab992f6d6df301692afa987befc88e14d703c3099c715c719cfd75331"
+      "sha256": "a34ef18bd6fc16e502cee3f399d4a0cfdf4df02171885a7df9642c22de7ba7f2"
     },
     {
       "path": "SECURITY.md",
@@ -100,13 +100,13 @@
     },
     {
       "path": "control/generated_models.go",
-      "bytes": 22950,
-      "sha256": "519f52b7344fbae27b71305cb57edbc0af33eea312b74049e2b0fefade430d02"
+      "bytes": 23282,
+      "sha256": "31094af4e523763d3a1458a60492deb2006a981a1ebff7f6309e8553191605d4"
     },
     {
       "path": "control/generated_spec.go",
-      "bytes": 164040,
-      "sha256": "e3ec0f4f1504829a0425f8a0c2b233c762c593647317ae86e553cf5936537a83"
+      "bytes": 164388,
+      "sha256": "5388bdcc063a72d84036443a4259050ce78482d772af1ee30717b87742eac9f8"
     },
     {
       "path": "control_test.go",
@@ -120,13 +120,13 @@
     },
     {
       "path": "docs/QUICKSTART.md",
-      "bytes": 9327,
-      "sha256": "ae58f117a37357bfefe1ef8bf9466a3458843ba35c44366d5abec5fa53d57f75"
+      "bytes": 10231,
+      "sha256": "189b60efcd75d26b85c1915221d1f03865e91981fb62cededb0c2661eb0ac552"
     },
     {
       "path": "docs/QUICKSTART.zh-CN.md",
-      "bytes": 9177,
-      "sha256": "35174b60a0723df7bbd06f13962be6df93b0dd28a92e6183e7666c0f4d83bf48"
+      "bytes": 10093,
+      "sha256": "092dd139430828310c62e7ee7361f15e6674b5781d0485c529a0a81104a0ae07"
     },
     {
       "path": "errors.go",

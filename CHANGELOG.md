@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md)
 
+## 0.2.2 (preview)
+
+### Changed
+
+- **Generated OpenAPI spec updated for served Contract Protocols 5–11 and `AdmitsRegistryDigest` alignment.** Regenerated `control/generated_spec.go` so `CurrentContractProtocol` is `11` and `ServedContractProtocols()` lists `5` through `11` with their pinned protocol digests. `OperationGetDevice` (`GET /v1/devices/{device_id}`) and `OperationListDevices` (`GET /v1/devices`) change `AdmitsRegistryDigest` from `false` to `true` (allowing callers to send `OneSay-Registry-Digest` to declare Contract Protocol 11 and read `call_setup`/`last_firmware_update`), while device-principal `OperationGetOwnDeviceConfiguration` changes `AdmitsRegistryDigest` to `false`. `SDKContractProtocol` stays `5`, and exported operation (`193`) and error code (`112`) counts are unchanged.
+- **`control.DeviceSummary` adds optional `CallSetup` and `LastFirmwareUpdate` fields.** Regenerated `control/generated_models.go` adds `CallSetup` (`call_setup`) and `LastFirmwareUpdate` (`last_firmware_update`) as optional `map[string]json.RawMessage` fields.
+- **Quickstart visitor consent example triggers only on the visitor's press.** Updated `docs/QUICKSTART.md` and `docs/QUICKSTART.zh-CN.md` so `GrantVisitorConsent` and `WithdrawVisitorConsent` run only inside press handlers, never retry automatically on failure, and keep consent shown as unconfirmed until the request succeeds.
+- **Unchanged:** All hand-written `onesay` and `rtc` Go APIs, `TokenSource`, `ConsentStateMachine`, `MediaKeyController`, and `-tags livekit` bridge are unchanged.
+
 ## 0.2.1 (preview)
 
 ### Changed

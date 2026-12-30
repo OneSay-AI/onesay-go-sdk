@@ -1,4 +1,4 @@
-// Code generated from OneSay canonical specs (SHA-256: 9c61a10f7e416f55ba531180885985e4fa12a9cb907fe8fcde82a05b6931a778). DO NOT EDIT.
+// Code generated from OneSay canonical specs (SHA-256: 420a29b11204e51c46186cd6f814146ba35c8abce5808ab228c44376cb5c8ca9). DO NOT EDIT.
 
 package control
 
@@ -297,20 +297,22 @@ type DeviceAgentCallListResponse struct {
 
 // DeviceSummary mirrors OpenAPI schema DeviceResource.
 type DeviceSummary struct {
-	ID              string            `json:"id"`
-	ProjectID       string            `json:"project_id"`
-	EnvironmentID   string            `json:"environment_id"`
-	ApplicationID   string            `json:"application_id"`
-	Name            string            `json:"name"`
-	Model           string            `json:"model"`
-	Status          string            `json:"status"`
-	FirmwareVersion string            `json:"firmware_version"`
-	SDKVersion      string            `json:"sdk_version"`
-	Metadata        map[string]string `json:"metadata"`
-	CreatedAt       string            `json:"created_at"`
-	UpdatedAt       string            `json:"updated_at"`
-	LastSeenAt      *string           `json:"last_seen_at,omitempty"`
-	RevokedAt       *string           `json:"revoked_at,omitempty"`
+	ID                 string                     `json:"id"`
+	ProjectID          string                     `json:"project_id"`
+	EnvironmentID      string                     `json:"environment_id"`
+	ApplicationID      string                     `json:"application_id"`
+	Name               string                     `json:"name"`
+	Model              string                     `json:"model"`
+	Status             string                     `json:"status"`
+	FirmwareVersion    string                     `json:"firmware_version"`
+	SDKVersion         string                     `json:"sdk_version"`
+	Metadata           map[string]string          `json:"metadata"`
+	CreatedAt          string                     `json:"created_at"`
+	UpdatedAt          string                     `json:"updated_at"`
+	LastSeenAt         *string                    `json:"last_seen_at,omitempty"`
+	RevokedAt          *string                    `json:"revoked_at,omitempty"`
+	CallSetup          map[string]json.RawMessage `json:"call_setup,omitempty"`
+	LastFirmwareUpdate map[string]json.RawMessage `json:"last_firmware_update,omitempty"`
 }
 
 // DeviceListResponse mirrors OpenAPI schema DevicePageEnvelope.

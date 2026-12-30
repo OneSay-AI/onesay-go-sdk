@@ -15,7 +15,7 @@ Use the OneSay Go SDK (`github.com/OneSay-AI/onesay-go-sdk`) to call OneSay Cont
 ## 1. Install the module
 
 ```bash
-go get github.com/OneSay-AI/onesay-go-sdk@v0.2.1
+go get github.com/OneSay-AI/onesay-go-sdk@v0.2.2
 ```
 
 To connect directly to LiveKit WebRTC rooms, also add the unmodified upstream LiveKit Go SDK:
@@ -150,9 +150,20 @@ unsub := consentSM.Subscribe(true, func(snap rtc.ConsentSnapshot) {
 })
 defer unsub()
 
-_, err = observer.GrantVisitorConsent(ctx, "v1")
-_, err = observer.WithdrawVisitorConsent(ctx)
+// The visitor's own press sends one request; a failure is shown and never repeated by code.
+allowButton.OnPress(func() {
+	if _, err := observer.GrantVisitorConsent(ctx, "v1"); err != nil {
+		showMessage("We couldn't confirm your choice. Please press again.")
+	}
+})
+withdrawButton.OnPress(func() {
+	if _, err := observer.WithdrawVisitorConsent(ctx); err != nil {
+		showMessage("We couldn't confirm the withdrawal. Please press again.")
+	}
+})
 ```
+
+**Only the visitor's own press gives or withdraws Consent.** Call the grant and withdraw methods only in the handler of that press: never at the join, on a reconnect, on a timer or in the background. One press sends one request. When it fails or no answer arrives, say that it is not confirmed and let the visitor press again; code never repeats it, even when the error is marked retryable. Until then, show Consent as unconfirmed, not as declined: the request may already have taken effect. Show Consent as withdrawn only after the request has succeeded.
 
 After `room.Disconnect()`, optionally query OneSay's authoritative termination reason:
 

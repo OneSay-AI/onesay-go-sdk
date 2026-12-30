@@ -15,7 +15,7 @@
 ## 1. 安装模块
 
 ```bash
-go get github.com/OneSay-AI/onesay-go-sdk@v0.2.1
+go get github.com/OneSay-AI/onesay-go-sdk@v0.2.2
 ```
 
 如需直连LiveKit WebRTC房间，请同时引入未修改上游LiveKit Go SDK：
@@ -150,9 +150,20 @@ unsub := consentSM.Subscribe(true, func(snap rtc.ConsentSnapshot) {
 })
 defer unsub()
 
-_, err = observer.GrantVisitorConsent(ctx, "v1")
-_, err = observer.WithdrawVisitorConsent(ctx)
+// 由访客自己按下，按一次只发一次请求；失败时告诉访客，代码不重发。
+allowButton.OnPress(func() {
+	if _, err := observer.GrantVisitorConsent(ctx, "v1"); err != nil {
+		showMessage("We couldn't confirm your choice. Please press again.")
+	}
+})
+withdrawButton.OnPress(func() {
+	if _, err := observer.WithdrawVisitorConsent(ctx); err != nil {
+		showMessage("We couldn't confirm the withdrawal. Please press again.")
+	}
+})
 ```
+
+**只有访客自己按下，才能给出或撤回用户同意。** 授予和撤回方法只能在访客按下按钮的处理函数里调用，不能在加入、重连、定时器或后台调用。按一次只发一次请求。请求失败或没有收到答复时，告诉访客尚未确认，由访客再按一次；即使错误标记为可重试，也不要用代码自动重发。收到确认之前，状态应显示为“未确认”，不要显示为“未同意”，因为请求可能已经生效。只有撤回请求成功后，才能显示已撤回。
 
 在`room.Disconnect()`之后，可按需查询OneSay权威结束原因：
 

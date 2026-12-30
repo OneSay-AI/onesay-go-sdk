@@ -1,4 +1,4 @@
-// Code generated from OneSay canonical specs (SHA-256: 9c61a10f7e416f55ba531180885985e4fa12a9cb907fe8fcde82a05b6931a778). DO NOT EDIT.
+// Code generated from OneSay canonical specs (SHA-256: 420a29b11204e51c46186cd6f814146ba35c8abce5808ab228c44376cb5c8ca9). DO NOT EDIT.
 
 package control
 
@@ -12,9 +12,9 @@ import (
 )
 
 const (
-	SpecSHA256               = "9c61a10f7e416f55ba531180885985e4fa12a9cb907fe8fcde82a05b6931a778"
+	SpecSHA256               = "420a29b11204e51c46186cd6f814146ba35c8abce5808ab228c44376cb5c8ca9"
 	DefaultProductionBaseURL = "https://api.onesay.com"
-	CurrentContractProtocol  = 8
+	CurrentContractProtocol  = 11
 	SDKContractProtocol      = 5
 	OperationCount           = 193
 	ErrorCodeCount           = 112
@@ -25,7 +25,7 @@ const (
 )
 
 var (
-	servedContractProtocols           = []int{5, 6, 7, 8}
+	servedContractProtocols           = []int{5, 6, 7, 8, 9, 10, 11}
 	forbiddenClientCredentialPrefixes = []string{"osp_"}
 	legacyForbiddenDomain             = strings.Join([]string{"onesay", "io"}, ".")
 )
@@ -137,14 +137,17 @@ type ContractProtocol struct {
 }
 
 var contractProtocols = map[int]ContractProtocol{
-	1: {Version: 1, Digest: "9b51fe333df7b3136d2eb20bc0725b810663a40bf66dc62ae234d1f593d850bf", Served: false},
-	2: {Version: 2, Digest: "c372c6fc5dab8ed24436d6fcb6585f4d12ff4dd9ba5a94e9e7f466847194c959", Served: false},
-	3: {Version: 3, Digest: "c9b916e050fc3a91e086ee2b8ea6dc49d5ca6fe5dc70eb66422df07750f17cbe", Served: false},
-	4: {Version: 4, Digest: "7b6208391d017afd946df1f141590365c6c8f66d178eefdda04bf5f0ea257f72", Served: false},
-	5: {Version: 5, Digest: "b442540b23c2af9877d21bd0a993e9be041fc7970c6f92ea9703a0402a15fbd7", Served: true},
-	6: {Version: 6, Digest: "a4c96fea09f5a2f0b9dd7587208f2d85a7c51db65a6b53a283a3960d8460c24b", Served: true},
-	7: {Version: 7, Digest: "24a36dbdc049996010ac0bfe5a209967d9f23dc7f7915a7f979363eb9f1fedd5", Served: true},
-	8: {Version: 8, Digest: "4f49b0e27f0fd7c3e158ea8b64a6b3225de862aed4745483342ffbc789b60227", Served: true},
+	1:  {Version: 1, Digest: "9b51fe333df7b3136d2eb20bc0725b810663a40bf66dc62ae234d1f593d850bf", Served: false},
+	2:  {Version: 2, Digest: "c372c6fc5dab8ed24436d6fcb6585f4d12ff4dd9ba5a94e9e7f466847194c959", Served: false},
+	3:  {Version: 3, Digest: "c9b916e050fc3a91e086ee2b8ea6dc49d5ca6fe5dc70eb66422df07750f17cbe", Served: false},
+	4:  {Version: 4, Digest: "7b6208391d017afd946df1f141590365c6c8f66d178eefdda04bf5f0ea257f72", Served: false},
+	5:  {Version: 5, Digest: "b442540b23c2af9877d21bd0a993e9be041fc7970c6f92ea9703a0402a15fbd7", Served: true},
+	6:  {Version: 6, Digest: "a4c96fea09f5a2f0b9dd7587208f2d85a7c51db65a6b53a283a3960d8460c24b", Served: true},
+	7:  {Version: 7, Digest: "24a36dbdc049996010ac0bfe5a209967d9f23dc7f7915a7f979363eb9f1fedd5", Served: true},
+	8:  {Version: 8, Digest: "4f49b0e27f0fd7c3e158ea8b64a6b3225de862aed4745483342ffbc789b60227", Served: true},
+	9:  {Version: 9, Digest: "7aafc612011dbf95ff651fcc81d7dd503045184d02ed2342c75f7d4fc177285b", Served: true},
+	10: {Version: 10, Digest: "b3f1e7772a569b71650ce0c1c1486f4eb34395c8e16430a05ead76a56cd62432", Served: true},
+	11: {Version: 11, Digest: "2470b44be9e7ffc33ea3adbd3036dcd50dd0f72d298d21e03ca1d6832b6b4e2c", Served: true},
 }
 
 // CurrentProtocol returns the current canonical ContractProtocol metadata.
@@ -1737,7 +1740,7 @@ var operations = map[OperationID]OperationSpec{
 		Auth:                 AuthModeBearer,
 		Idempotency:          IdempotencyNone,
 		MinimumProtocol:      1,
-		AdmitsRegistryDigest: false,
+		AdmitsRegistryDigest: true,
 		IsDevicePrincipal:    false,
 		HasRequestBody:       false,
 		PathParams:           []string{"device_id"},
@@ -1891,7 +1894,7 @@ var operations = map[OperationID]OperationSpec{
 		Auth:                 AuthModeBearer,
 		Idempotency:          IdempotencyNone,
 		MinimumProtocol:      3,
-		AdmitsRegistryDigest: true,
+		AdmitsRegistryDigest: false,
 		IsDevicePrincipal:    true,
 		HasRequestBody:       false,
 		PathParams:           []string{"device_id"},
@@ -2339,7 +2342,7 @@ var operations = map[OperationID]OperationSpec{
 		Auth:                 AuthModeBearer,
 		Idempotency:          IdempotencyNone,
 		MinimumProtocol:      1,
-		AdmitsRegistryDigest: false,
+		AdmitsRegistryDigest: true,
 		IsDevicePrincipal:    false,
 		HasRequestBody:       false,
 		PathParams:           nil,
